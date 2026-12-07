@@ -4,15 +4,27 @@ id = "colorgd"
 version = "1.0.0"
 name = "ColorGD - Color Grading Studio"
 tagline = "Colour grading studio for images, videos and renders"
-maintainer = "ColorGD"
+maintainer = "180LVL"
 type = "add-on"
 website = "https://github.com/180LVL/ColorGD-Blender-Extension"
 
-tags = ["Render", "Compositing", "Sequencer"]
+tags = ["Render", "Compositing", "Sequencer", "Tracking"]
 
 blender_version_min = "4.2.0"
 
 license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 180LVL"]
 
 [permissions]
 files = "Import media, LUTs and presets; export images and videos"
+
+[build]
+paths_exclude_pattern = [
+    "__pycache__/",
+    "*.pyc",
+    "*.pyo",
+    ".*",
+    "*.zip",
+    "*.log",
+    "*.tmp",
+]

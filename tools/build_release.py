@@ -2,9 +2,10 @@
 
     python tools/build_release.py
 
-The ZIP contains the ``colorgd`` folder (manifest, code, docs, license) without
-caches or test output.  It installs via Preferences → Get Extensions →
-Install from Disk (4.2+), and also via the legacy Add-ons installer.
+The ZIP holds the contents of the ``colorgd`` folder (manifest, code, docs,
+license) at its root, without caches or test output: the same layout as
+``blender --command extension build``, as extensions.blender.org expects.
+It installs via Preferences → Get Extensions → Install from Disk (4.2+).
 """
 import hashlib
 import os
@@ -45,7 +46,7 @@ def main():
                 if f.endswith(EXCLUDE_EXT):
                     continue
                 full = os.path.join(base, f)
-                arc = os.path.relpath(full, ROOT).replace(os.sep, "/")
+                arc = os.path.relpath(full, PKG).replace(os.sep, "/")
                 z.write(full, arc)
                 n += 1
     digest = hashlib.sha256(open(out, "rb").read()).hexdigest()
