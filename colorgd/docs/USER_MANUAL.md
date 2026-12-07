@@ -141,6 +141,9 @@ points). Windows are applied before the primaries, on the scene-linear image.
     new ones. The window grows / shrinks and turns with the object.
   * *Perspective* — as above, but a full perspective (planar) map is fitted,
     for a flat surface seen at a changing angle (a sign, a screen, a wall).
+    The perspective is only changed when at least 8 points agree and explain
+    the motion clearly better than a move / zoom / turn; otherwise that frame
+    keeps the perspective it had (so a window with few points never folds).
     Free shapes bend with the perspective; a circle or rectangle can only
     move, scale and turn — *Convert to Free Shape* (the curve button next to
     the shape) turns it into a free shape first (ellipse → 12 points,
@@ -155,9 +158,20 @@ points). Windows are applied before the primaries, on the scene-linear image.
     cannot be matched (heavy motion blur, something passing in front) are
     bridged for up to 5 frames and filled in from the frames around them
     once the region is found again.
+  * Points found later (to replace lost ones) only steer the window after
+    they have moved with it for 3 frames, so something sliding in front of
+    the region (a tree in the foreground, a passer-by) does not drag the
+    window onto itself.
+  * At a cut the whole picture changes; points can still "match" unrelated
+    texture in the next shot, so there the whole region must look as it did,
+    and tracking stops at the cut ("stopped at the shot change at frame N").
   Tracking stops — and says at which frame — when the region cannot be found
   for more than 5 frames in a row (it left the picture, a cut, a long
-  occlusion), or when too few points agree. Move the window there and track
+  occlusion), or when too few points agree. It works best on a window over
+  one rigid, detailed surface: a window that spans things at different
+  distances (a person and the wall behind), or an object that changes shape
+  (smoke, a transforming CG robot), can stretch, shrink or slide — check the
+  track and re-track from the frame where it went wrong. Move the window there and track
   again from that frame. Editing a tracked
   window (dragging, resizing, adding points) edits its untracked base shape,
   so the edit stays correct on every frame.
@@ -181,11 +195,15 @@ crashes. Set a LUT folder in Preferences to browse it.
   objects, zooms and turns are denoised too. Pixels that still differ more
   than *Motion Threshold* (an object's edge, motion the blocks could not
   follow, something appearing) get little or no weight, so nothing smears —
-  such areas keep some of their noise. The viewer shows it when playback is paused (it computes in the
+  such areas keep some of their noise. The frame's own noise level is
+  measured too: where a lined-up neighbour differs by more than that noise
+  can explain (fine texture moving in its own way, like leaves in wind), it
+  is not averaged, so detail is not blurred. With little grain and very busy
+  motion, lower *Motion Threshold* (e.g. 0.03). The viewer shows it when playback is paused (it computes in the
   background and shows "Temporal NR…" meanwhile); during playback the frame
   is shown without it. Export always applies it, which makes export much
-  slower (about 2–3 s per 1080p frame with *Frames* = 2 and motion
-  compensation on the test machine).
+  slower (about 4 s per 1080p frame and 2 s per 720p frame with *Frames* = 2
+  and motion compensation on the test machine).
 * **Skin Beautify** — smooths skin-coloured areas only (selected by the skin
   hue range, *Hue Width*), keeping detail larger than *Detail*; the rest of
   the picture is untouched.
@@ -346,6 +364,18 @@ shot replacing the old one area by area, behind a straight edge moving
 across or an iris growing from the centre) splits where half the picture
 has changed. A transition is only accepted if at least one of the two shots
 holds reasonably still around it, so pans are not taken for dissolves.
+A flash, explosion or lightning frame that returns to the same picture is not
+a cut, and a cut between two similar-looking shots of the same scene (same
+light, same set) is still found when it is sudden.
+
+Tested on a real short film (*Tears of Steel*, 12 min, 17 620 frames,
+about 1 minute on the test machine, mostly decoding): 148 hard cuts found, including 120 of the
+121 changes FFmpeg's own scene detector reports (the remaining one is a
+credits animation, not a cut) and some 26 real cuts FFmpeg missed; 4 places
+were split that are not cuts (a hologram materialising, an explosion dying
+down, a credits animation). Visual effects that sweep across the picture can
+be read as a wipe — check the report and merge such shots back by deleting
+the extra shot clip.
 
 **Colour chart calibration.** For footage with a 24-patch colour chart (the
 classic 4 × 6 layout, dark skin top-left, white bottom-left): *Place Chart*

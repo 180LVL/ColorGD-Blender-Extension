@@ -73,21 +73,54 @@ def difference(a: np.ndarray, b: np.ndarray) -> float:
     return 0.5 * hist + 0.5 * min(1.0, thumb * 4.0)
 
 
+def _structure(signatures: Sequence[np.ndarray]) -> np.ndarray:
+    """Zero-mean, unit-norm luma of every colour thumbnail (brightness-independent layout)."""
+    T = np.stack([colour_thumb(s_) for s_ in signatures]).astype(np.float64)
+    L = T.reshape(len(T), -1, 3) @ np.array([0.2126, 0.7152, 0.0722])
+    L = L - L.mean(axis=1, keepdims=True)
+    nrm = np.sqrt((L * L).sum(axis=1, keepdims=True))
+    return np.where(nrm > 1e-4, L / np.maximum(nrm, 1e-9), 0.0)
+
+
+def returns(S: np.ndarray, sigs, first: int, last: int, before: int = 4, after: int = 8,
+            limit: float = 0.8, colour: float = 0.15) -> bool:
+    """True when the picture after frames first..last is the picture from before them again
+    (a flash, a light flicker, an explosion or a VFX effect inside one shot - not a new shot):
+    the same layout (``S`` from ``_structure``) and the same colours (signature difference)."""
+    n = len(S)
+    a0, b1 = max(0, first - before), min(n, last + 1 + after)
+    if a0 >= first or last + 1 >= b1:
+        return False
+    sim = S[a0:first] @ S[last + 1:b1].T
+    for i, j in zip(*np.nonzero(sim > limit)):
+        if difference(sigs[a0 + i], sigs[last + 1 + j]) < colour:
+            return True
+    return False
+
+
 def detect(signatures: Sequence[np.ndarray], threshold: float = 0.25, ratio: float = 3.0, min_shot: int = 6,
            window: int = 12) -> List[int]:
-    """Frame indices where a new shot starts (always includes 0)."""
+    """Frame indices where a new shot starts (always includes 0).
+
+    A frame is a cut when its change is large in absolute terms and much larger than the
+    usual change around it - or, between two shots of similar colours, at least half the
+    absolute threshold but twice as far above the usual change.  A change after which the
+    picture comes back (a flash, flicker, an effect inside the shot) is not a cut."""
     n = len(signatures)
     if n == 0:
         return []
     d = np.zeros(n, np.float64)
     for i in range(1, n):
         d[i] = difference(signatures[i - 1], signatures[i])
+    S = _structure(signatures)
     cuts = [0]
     for i in range(1, n):
         lo, hi = max(1, i - window), min(n, i + window + 1)
         neigh = np.concatenate([d[lo:i], d[i + 1:hi]])
         base = float(np.median(neigh)) if neigh.size else 0.0
-        if d[i] >= threshold and d[i] >= ratio * max(base, 0.01):
+        strong = d[i] >= threshold and d[i] >= ratio * max(base, 0.01)
+        similar_shots = d[i] >= 0.5 * threshold and d[i] >= 2.0 * ratio * max(base, 0.01)
+        if (strong or similar_shots) and not returns(S, signatures, i, i):
             if i - cuts[-1] >= min_shot:
                 cuts.append(i)
             elif d[i] > d[cuts[-1]] and cuts[-1] != 0:
@@ -195,7 +228,13 @@ def transitions(signatures: Sequence[np.ndarray], cuts: Sequence[int] = (), min_
     d1 = np.zeros(n)
     d1[1:] = np.abs(np.diff(T, axis=0)).mean(axis=1)
     hard = set(cuts)
+    S = _structure(signatures)
     out = []
+
+    def same_scene(first, last):
+        """Stricter for short dissolves (on real footage mostly flashes and effects inside a
+        shot): the pictures before and after may not share their layout at all."""
+        return returns(S, signatures, first, last, limit=0.5, colour=10.0)
 
     def abrupt(s0, e0, ratio=3.0):
         """A short transition changes the picture much faster than the shots around it move
@@ -292,10 +331,11 @@ def transitions(signatures: Sequence[np.ndarray], cuts: Sequence[int] = (), min_
             first = int(idx[frac > 0.05][0]) if (frac > 0.05).any() else s0 + 1
             last = int(idx[frac < 0.95][-1]) if (frac < 0.95).any() else e0 - 1
             mid = int(idx[frac >= 0.5][0]) if (frac >= 0.5).any() else (first + last + 1) // 2
-            out.append(("WIPE", first, last, mid))
-            covered[first:last + 1] = True
-            i = j + 1
-            continue
+            if not returns(S, signatures, first, last):
+                out.append(("WIPE", first, last, mid))
+                covered[first:last + 1] = True
+                i = j + 1
+                continue
         # the cleanest mix inside the region (a fast-moving shot around a dissolve makes the region wide)
         best = None
         for length in (4, 5, 6, 7, 8, 10, 12, 16, 22, 30, 45, 60):
@@ -317,7 +357,7 @@ def transitions(signatures: Sequence[np.ndarray], cuts: Sequence[int] = (), min_
             first = int(idx[al > 0.1][0]) if (al > 0.1).any() else s0 + 1
             last = int(idx[al < 0.9][-1]) if (al < 0.9).any() else e0 - 1
             mid = int(idx[al >= 0.5][0]) if (al >= 0.5).any() else (first + last + 1) // 2
-            if last - first + 1 >= min(min_len, 3) and not covered[first:last + 1].any():
+            if last - first + 1 >= min(min_len, 3) and not covered[first:last + 1].any()                     and not returns(S, signatures, first, last)                     and not (last - first + 1 < 8 and same_scene(first, last)):
                 out.append(("DISSOLVE", first, last, mid))
                 covered[first:last + 1] = True
         i = j + 1
@@ -334,12 +374,17 @@ def transitions(signatures: Sequence[np.ndarray], cuts: Sequence[int] = (), min_
                 sc = _mix_score(T, s0, e0, strict=True)
                 if sc is not None and abrupt(s0, e0) and distinct(s0, e0) and (best is None or sc[0] < best[0]):
                     best = (sc[0], s0, e0, sc[1])
-        if best is not None:
+        if best is not None and not returns(S, signatures, best[1] + 1, best[2] - 1)                 and not same_scene(best[1] + 1, best[2] - 1):
             _r, s0, e0, al = best
             idx = np.arange(s0 + 1, e0)
             mid = int(idx[al >= 0.5][0]) if (al >= 0.5).any() else (s0 + e0 + 1) // 2
             out.append(("DISSOLVE", s0 + 1, e0 - 1, mid))
             covered[s0 + 1:e0] = True
+    # a short "dissolve" right next to a hard cut is the shot's last moments (a flash, motion
+    # into darkness); the cut is the real boundary
+    def near_cut(a, b):
+        return any(c > 0 and not (a - 1 <= c <= b + 2) and (a - 8 <= c <= b + 9) for c in hard)
+    out = [t for t in out if not (t[0] == "DISSOLVE" and t[2] - t[1] + 1 < 8 and near_cut(t[1], t[2]))]
     out.sort(key=lambda t: t[1])
     return out
 
@@ -348,7 +393,7 @@ def kept_cuts(cuts: Sequence[int], trans) -> List[int]:
     """The hard cuts that stay cuts (not the first frame, not inside a gradual transition)."""
     inside = set()
     for _k, a, b, _c in trans:
-        inside.update(range(a, b + 2))
+        inside.update(range(a - 1, b + 3))      # a cut at a transition's edge belongs to it
     return [c for c in cuts if c > 0 and c not in inside]
 
 
@@ -357,7 +402,7 @@ def boundaries(cuts: Sequence[int], trans, n_frames: int, min_shot: int = 6) -> 
     transition are dropped)."""
     inside = set()
     for _k, a, b, _c in trans:
-        inside.update(range(a + 1, b + 1))
+        inside.update(range(a - 1, b + 3))
     cand = sorted({0} | {c for c in cuts if c not in inside} | {t[3] for t in trans})
     out = [0]
     for c in cand[1:]:

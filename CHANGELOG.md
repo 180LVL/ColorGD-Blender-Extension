@@ -15,3 +15,5 @@ dissolves / fades / wipes, shot matching, colour chart calibration with
 automatic chart detection, ASC CDL, printer lights, delivery QC, grade
 keyframes, lightbox, image / video / LUT export with 2K–8K delivery
 resolutions, Blender render integration, projects and presets, Turkish UI.
+Checked on real footage with `tools/field_test.py` (fixes listed in the
+release notes).

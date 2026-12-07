@@ -5,11 +5,13 @@ Before that, every neighbouring frame is lined up with the current one by its
 global (camera) movement, measured by phase correlation on a small luma image,
 and then block by block (local motion: moving objects, zoom, rotation), by a
 coarse-to-fine block search whose motion field is smoothed and applied per
-pixel.  Where a lined-up neighbour still differs from the current frame by
-more than the motion threshold (occlusion, motion the blocks could not follow,
-or the frame changed), it gets no weight, so nothing is smeared; noise is
-random from frame to frame and averages out.  It works on the source frame
-before grading.
+pixel (sub-pixel vectors, bilinear sampling).  Where a lined-up neighbour
+still differs from the current frame by more than the motion threshold
+(occlusion, motion the blocks could not follow, or the frame changed), or its
+difference holds more energy than the frame's measured noise explains (fine
+texture slightly off: leaves in wind, parallax), it gets no weight there, so
+nothing is smeared; noise is random from frame to frame and averages out.  It
+works on the source frame before grading.
 
 Limits: the motion field is one vector per 32 x 32 pixel block (smoothed), so
 the edges of small fast objects fall back to the threshold protection and keep
@@ -154,14 +156,26 @@ def local_motion(cur: np.ndarray, nb: np.ndarray) -> Tuple[np.ndarray, int]:
         nby2, nbx2 = a2.shape[0] // bs2, a2.shape[1] // bs2
         base = base[:nby2, :nbx2]
         if base.shape[:2] == (nby2, nbx2) and nby2 and nbx2:
-            best2 = np.full((nby2, nbx2), np.inf, F32)
-            ref = np.zeros((nby2, nbx2, 2), F32)
-            for dy in (-1, 0, 1):
-                for dx in (-1, 0, 1):
-                    c = _block_cost(a2, b2, dx, dy, bs2, base)
-                    m = c < best2
-                    best2 = np.where(m, c, best2)
-                    ref[m] = (dx, dy)
+            cost = np.stack([np.stack([_block_cost(a2, b2, dx, dy, bs2, base) for dx in (-1, 0, 1)], -1)
+                             for dy in (-1, 0, 1)], -2)                  # (nby2, nbx2, 3 dy, 3 dx)
+            flat = cost.reshape(nby2, nbx2, 9)
+            arg = np.argmin(flat, -1)
+            iy, ix = arg // 3, arg % 3
+            ref = np.stack([ix - 1, iy - 1], -1).astype(F32)
+            # sub-sample position from the costs beside the best one (a "V" fit, as the cost is a
+            # sum of absolute differences): whole-sample vectors leave fine texture up to half a
+            # sample off, which blurs it
+            jy, jx = np.indices((nby2, nbx2))
+
+            def parab(cm, c0, cp):
+                d = np.maximum(cm, cp) - c0
+                return np.where(d > 1e-12, np.clip(0.5 * (cm - cp) / np.maximum(d, 1e-12), -0.5, 0.5), 0)
+            inner_x, inner_y = (ix == 1), (iy == 1)
+            c0 = cost[jy, jx, iy, ix]
+            ox = parab(cost[jy, jx, iy, np.maximum(ix - 1, 0)], c0, cost[jy, jx, iy, np.minimum(ix + 1, 2)])
+            oy = parab(cost[jy, jx, np.maximum(iy - 1, 0), ix], c0, cost[jy, jx, np.minimum(iy + 1, 2), ix])
+            ref[..., 0] += np.where(inner_x, ox, 0)
+            ref[..., 1] += np.where(inner_y, oy, 0)
             v = np.zeros_like(v)
             v[:nby2, :nbx2] = (base + ref) * (k2 / k)
     return v * k, bs * k
@@ -180,7 +194,7 @@ def _interp_matrix(n: int, nb: int, bs: int) -> np.ndarray:
 
 
 def _warp(img: np.ndarray, field: np.ndarray, bs: int) -> np.ndarray:
-    """``img`` (H, W, C) taken at x + v(x) (nearest pixel), v linearly spread from the block centres."""
+    """``img`` (H, W, C) sampled at x + v(x) (bilinear), v linearly spread from the block centres."""
     h, w = img.shape[:2]
     nby, nbx = field.shape[:2]
     if not np.any(field):
@@ -188,10 +202,40 @@ def _warp(img: np.ndarray, field: np.ndarray, bs: int) -> np.ndarray:
     my, mx = _interp_matrix(h, nby, bs), _interp_matrix(w, nbx, bs)
     fx = my @ field[..., 0].astype(F32) @ mx.T
     fy = my @ field[..., 1].astype(F32) @ mx.T
-    ix = np.clip(np.rint(fx).astype(np.int32) + np.arange(w, dtype=np.int32)[None, :], 0, w - 1)
-    iy = np.clip(np.rint(fy).astype(np.int32) + np.arange(h, dtype=np.int32)[:, None], 0, h - 1)
+    x = np.clip(fx + np.arange(w, dtype=F32)[None, :], 0, w - 1.001)
+    y = np.clip(fy + np.arange(h, dtype=F32)[:, None], 0, h - 1.001)
+    x0, y0 = x.astype(np.int32), y.astype(np.int32)
+    tx = (x - x0.astype(F32)).reshape(-1, 1)          # (float32: int32 - float32 would be float64)
+    ty = (y - y0.astype(F32)).reshape(-1, 1)
+    i = (y0 * w + x0).ravel()
     flat = img.reshape(h * w, -1)
-    return np.take(flat, (iy * w + ix).ravel(), axis=0).reshape(img.shape)
+    out = flat[i]
+    out += (flat[i + 1] - out) * tx                     # top row
+    bot = flat[i + w]
+    bot += (flat[i + w + 1] - bot) * tx                 # bottom row
+    out += (bot - out) * ty
+    return out.reshape(img.shape).astype(img.dtype, copy=False)
+
+
+NOISE_FLOOR = 0.002   # below this a frame is treated as clean (compression, not grain)
+
+
+def noise_sigma(y: np.ndarray) -> float:
+    """Noise level (standard deviation, 0..1) of one channel: Immerkaer's fast estimate on the
+    flattest half of 16 x 16 blocks, so picture detail is not counted as noise."""
+    y = y.astype(F32)
+    h, w = y.shape
+    if h < 20 or w < 20:
+        return 0.0
+    r = (y[:-2, :-2] + y[:-2, 2:] + y[2:, :-2] + y[2:, 2:]
+         - 2 * (y[:-2, 1:-1] + y[2:, 1:-1] + y[1:-1, :-2] + y[1:-1, 2:]) + 4 * y[1:-1, 1:-1])
+    g = np.abs(y[1:-1, 2:] - y[1:-1, :-2]) + np.abs(y[2:, 1:-1] - y[:-2, 1:-1])
+    bs = 16
+    nh, nw = r.shape[0] // bs, r.shape[1] // bs
+    rb = np.abs(r[:nh * bs, :nw * bs]).reshape(nh, bs, nw, bs).mean(axis=(1, 3))
+    gb = g[:nh * bs, :nw * bs].reshape(nh, bs, nw, bs).mean(axis=(1, 3))
+    flat = gb <= np.percentile(gb, 50)
+    return float(np.sqrt(np.pi / 2) / 6 * rb[flat].mean())
 
 
 def _box3(a: np.ndarray) -> np.ndarray:
@@ -213,6 +257,12 @@ def denoise(frames: Sequence[np.ndarray], center: int, amount: float, threshold:
     wsum = np.ones(cur.shape[:2], F32)
     thr = F32(max(1e-4, threshold))
     ycur = _luma_k(cur, 1) if motion else None
+    # what the difference to a lined-up neighbour may hold from noise alone: fine texture that
+    # is slightly off (non-rigid motion, parallax) has a local mean near zero and passes the
+    # threshold, but adds energy beyond the noise, so it is caught here
+    sig = max(NOISE_FLOOR, float(np.mean([noise_sigma(cur[..., c])
+                                           for c in range(nch)])))
+    e_noise = F32(2.0 * sig * sig)
     for j, fr in enumerate(frames):
         if j == center or fr is None or fr.shape != cur_in.shape:
             continue
@@ -229,7 +279,9 @@ def denoise(frames: Sequence[np.ndarray], center: int, amount: float, threshold:
         else:
             d = np.abs(_box3(diff))
         dist = abs(j - center)
-        wgt = F32(amount) * np.exp(-(d / thr) ** 2).astype(F32) * F32(1.0 / (1.0 + 0.25 * (dist - 1)))
+        e = _box3(_box3((diff * diff).mean(-1) if nch > 1 else diff * diff)) / e_noise
+        wgt = (F32(amount) * np.exp(-(d / thr) ** 2 - np.maximum(e - F32(2.0), 0)).astype(F32)
+               * F32(1.0 / (1.0 + 0.25 * (dist - 1))))
         acc += nb * wgt[..., None]
         wsum += wgt
     out = acc / wsum[..., None]

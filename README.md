@@ -98,7 +98,7 @@ produce the same pixels.
 
 | Suite | What it covers | Size |
 |---|---|---|
-| `tests/unit` | colour math, grading model, tracking, chart and scene detection, noise reduction, CDL, LUTs, HDR | 231 tests |
+| `tests/unit` | colour math, grading model, tracking, chart and scene detection, noise reduction, CDL, LUTs, HDR | 237 tests |
 | `tests/blender/background_io_test.py` | media I/O, video export with audio, render hook, HDR10 / HLG round trips, delivery sizes | 18 checks |
 | `tests/blender/run_gpu_tests.py` | GPU shader output vs. the numpy reference | 101 cases |
 | `tests/blender/gui_studio_test.py` | the studio driven with simulated mouse / keyboard events, screenshots read back | 61 steps |
@@ -106,6 +106,15 @@ produce the same pixels.
 ```powershell
 python -m pip install -r requirements-dev.txt
 python -m pytest tests/unit -q
+```
+
+`tools/field_test.py` runs cut detection, tracking and temporal noise
+reduction on your own footage and writes a JSON report with contact sheets
+(cuts compared with FFmpeg's scene detector, forward-backward tracking error,
+noise / detail measurements):
+
+```powershell
+python tools/field_test.py my_clip.mp4 --out field_report
 ```
 
 The Blender suites are run from Blender itself; see
@@ -126,10 +135,11 @@ draft release.
 
 ColorGD tries to be clear about what it does not do yet — the full list is
 in the [release notes](colorgd/docs/RELEASE_NOTES.md#known-limitations). In
-short: no grading inside Blender's compositor node tree; tracking, chart
-detection, temporal noise reduction and transition detection have been
-verified with generated test footage, not yet with a wide range of real
-camera footage; only Windows / OpenGL has been tested.
+short: no grading inside Blender's compositor node tree; cut detection,
+window tracking and temporal noise reduction were checked on one real short
+film (*Tears of Steel*) and one test sequence (*park_joy*), chart detection
+and transitions only with generated footage; only Windows / OpenGL has been
+tested.
 
 Bug reports with sample footage are very welcome.
 

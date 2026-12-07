@@ -2,6 +2,29 @@
 
 First public release.
 
+## Fixes found on real footage
+Tested with *Tears of Steel* (Blender Foundation, 12 min, 720p) and the
+*park_joy* sequence (Xiph.org test media, 720p50) using `tools/field_test.py`:
+* Cut detection took flashes, explosions and VFX flicker for cuts / short
+  dissolves and missed sudden cuts between two similar shots of one scene.
+  Now a frame that returns to the same picture is not a cut, similar-shot cuts
+  are found when sudden, and short dissolves must really mix two different
+  shots. Result: 120 of FFmpeg's 121 scene changes found (the other one is a
+  credits animation), about 26 real cuts FFmpeg missed, 4 false splits.
+* Window tracking flew on past a cut, locking onto unrelated texture in the
+  next shot: it now stops at the cut and says so.
+* A foreground object sliding over the tracked region (a tree trunk) dragged
+  the window onto itself: replacement points must now move with the window
+  for 3 frames before they steer it.
+* *Perspective* tracking with few points folded the window into a sliver:
+  perspective now changes only when 8+ points clearly support it.
+* Temporal noise reduction blurred fine, non-rigidly moving texture (leaves in
+  wind) — at low grain the result was worse than the noisy frame. It now
+  measures the frame's noise and does not average where a neighbour differs
+  by more than that noise explains; motion vectors are sub-pixel with bilinear
+  sampling. Result on real frames with added grain: 31–46 % less error
+  against the clean frame (Tears of Steel), never worse on park_joy.
+
 ## Fixes found while testing
 * Single-frame F12 renders are saved by Blender 5.1 without a frame number;
   render-output grading now finds the written file.
@@ -100,7 +123,7 @@ First public release.
 
 ## Verified on
 * Windows 10, Blender 5.1, OpenGL backend, NVIDIA RTX 2070, FFmpeg (gyan.dev 2026-06 git build).
-* Automated: 231 unit tests (core, no Blender), 18 background Blender tests
+* Automated: 237 unit tests (core, no Blender), 18 background Blender tests
   (I/O, video export with audio, cancel, example project, render hook for stills and animations,
   HDR10/HLG decode accuracy, HDR10 export round trip, HDR10 metadata measured and read back
   with ffprobe, HDR→SDR, 4K DCI fit with bars, 2K Scope fill crop, 8K UHD still),
@@ -135,23 +158,29 @@ First public release.
 * Window tracking is a feature-point planar tracker (position, scale,
   rotation or perspective) with motion prediction, re-search after sudden
   jumps and up to 5 bridged frames for blur / brief occlusion. It stops — and
-  says where — when the region is lost for longer; circles and rectangles
-  cannot bend with perspective (convert them to a free shape). *Position*
-  mode is the simpler single-point tracker.
+  says where — when the region is lost for longer or at a cut; circles and
+  rectangles cannot bend with perspective (convert them to a free shape).
+  *Position* mode is the simpler single-point tracker. On real footage it
+  tracks rigid, detailed surfaces well; a window spanning things at different
+  distances, or a shape-changing object (smoke, a transforming CG robot), can
+  stretch or slide. *Perspective* needs a well-textured surface (8+ points).
 * *Find Chart* supports the classic 24-patch layout only (incl. the mini /
   passport versions, which share it); at least 12 patches must be visible.
   Small charts in 4K frames take several seconds to find.
 * Temporal noise reduction follows motion with one vector per 32 × 32 pixel
-  block; edges of small, fast objects and motion beyond ~24 px per frame are
-  protected by the threshold (and denoised less). The viewer shows it only
-  when paused; export is much slower with it on.
+  block; edges of small, fast objects, non-rigid motion and motion beyond
+  ~24 px per frame are protected (and denoised less). The viewer shows it only
+  when paused; export is much slower with it on (about 4 s per 1080p frame).
 * Transition detection needs at least one of the two shots to hold
   reasonably still around a dissolve or wipe (between two fast-moving shots
   it may be missed or found as a hard cut); wipes are recognised for straight
-  edges and irises, not for pattern / clock / page-turn transitions. Each
-  shot opens the file with its own decoder.
-* All of these were verified with generated test footage (ffmpeg test
-  sources and synthetic scenes), not yet with real camera footage.
+  edges and irises, not for pattern / clock / page-turn transitions. Visual
+  effects that sweep across the picture or materialise an object can be taken
+  for a wipe or a cut. Each shot opens the file with its own decoder.
+* Cut detection, tracking and temporal NR were checked on one short film and
+  one test sequence (above), both 720p; the other features with generated
+  test footage. No footage with real camera grain was available: grain was
+  simulated by adding noise to real frames.
 * Spatial effects (blur, grain, vignette, sharpen, glow…) cannot be part of an
   exported LUT; they are left out and you are told so.
 * Not tested on macOS / Linux, or with the Vulkan / Metal GPU backends.

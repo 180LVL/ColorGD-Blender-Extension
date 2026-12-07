@@ -116,7 +116,39 @@ def test_region_tracker_bridges_motion_blur_and_occlusion():
 def test_region_tracker_stops_when_gone():
     mats = [_shift_rot(180 + 4 * t, 120) for t in range(14)]
     res, _ = _track_err(mats, lambda t, im: np.full_like(im, 30) if t >= 5 else im)
-    assert res.lost_at == 5 and res.reason == "lost"
+    assert res.lost_at == 5 and res.reason in ("lost", "cut")
+
+
+_OTHER_SHOT = np.kron(np.random.default_rng(21).random((30, 50)) * 255, np.ones((8, 8))).astype(np.uint8)
+
+
+def test_region_tracker_stops_at_a_cut():
+    """Found on real footage: after a cut, a few points still "matched" unrelated texture and the
+    window flew on through the next shot. It must stop at the cut."""
+    mats = [_shift_rot(180 + 4 * t, 120) for t in range(14)]
+    for mode in ("SIMILARITY", "PERSPECTIVE"):
+        frames = [(t, _render_plane(M, rng=np.random.default_rng(t)) if t < 5 else _OTHER_SHOT)
+                  for t, M in enumerate(mats)]
+        c = mats[0] @ [80, 80, 1]
+        res = tk.track_region(frames, ((c[0] + 0.5) / 400, (c[1] + 0.5) / 240), (50 / 400, 50 / 240), mode)
+        assert res.lost_at == 5 and res.reason == "cut" and max(res.matrices) == 4
+
+
+def test_point_tracker_stops_at_a_cut():
+    mats = [_shift_rot(180 + 2 * t, 120) for t in range(10)]
+    frames = [(t, _render_plane(M, rng=np.random.default_rng(t)) if t < 6 else _OTHER_SHOT)
+              for t, M in enumerate(mats)]
+    c = mats[0] @ [80, 80, 1]
+    res = tk.track(frames, ((c[0] + 0.5) / 400, (c[1] + 0.5) / 240), 0.2)
+    assert res.lost_at == 6 and res.reason == "cut"
+
+
+def test_scene_changed_ignores_motion_and_light():
+    im = _render_plane(_shift_rot(180, 120), rng=np.random.default_rng(1))
+    moved = _render_plane(_shift_rot(196, 124, 3.0), rng=np.random.default_rng(2))
+    darker = (im * 0.6).astype(np.uint8)
+    assert not tk.scene_changed(im, moved) and not tk.scene_changed(im, darker)
+    assert tk.scene_changed(im, _OTHER_SHOT)
 
 
 def test_region_tracker_flat_area():
@@ -450,3 +482,48 @@ def test_temporal_nr_follows_local_motion():
     field, bs = tn.local_motion(tn._luma_k(noisy[2], 1), tn._luma_k(noisy[4], 1))
     cy, cx = int(124 // bs), int(162 // bs)
     assert np.allclose(field[cy, cx], (12, 4), atol=2.5)            # 2 frames later: +12, +4 pixels
+
+
+def test_plausible_quad_rejects_folds_and_slivers():
+    sq = np.array([[0, 0], [10, 0], [10, 10], [0, 10]], float)
+    wide = np.array([[0, 0], [40, 0], [40, 4], [0, 4]], float)          # a thin window is fine
+    assert tk._plausible_quad(sq, sq) and tk._plausible_quad(wide * [1, 1.2], wide)
+    assert tk._plausible_quad(np.array([[0, 0], [10, 1], [9, 9], [1, 10]], float), sq)   # mild perspective
+    assert not tk._plausible_quad(np.array([[0, 0], [10, 0], [0, 10], [10, 10]], float), sq)   # folded
+    assert not tk._plausible_quad(np.array([[0, 0], [10, 0], [5.5, 1], [4.5, 1]], float), sq)  # sliver
+
+
+def test_noise_sigma_measures_grain_not_detail():
+    rng = np.random.default_rng(3)
+    yy, xx = np.mgrid[0:240, 0:320]
+    pic = (0.5 + 0.2 * np.sin(xx / 7.0) * np.cos(yy / 11.0)).astype(np.float32)
+    assert tn.noise_sigma(pic) < 0.004
+    for s in (0.01, 0.03):
+        assert abs(tn.noise_sigma(pic + rng.normal(0, s, pic.shape).astype(np.float32)) - s) < 0.25 * s
+
+
+def test_temporal_nr_does_not_blur_texture_it_cannot_line_up():
+    """Found on real footage (leaves in wind): fine texture moving a little differently in every
+    frame averaged into mush, three times further from the clean picture than the noisy frame.
+    Now it stays close to it (this blocky texture makes the noise estimate high, so a little of the
+    mush remains here; on the real clip the result was never worse than the noisy frame)."""
+    rng = np.random.default_rng(4)
+    tex = np.kron(rng.random((44, 58)), np.ones((3, 3))).astype(np.float32)   # leaf-sized detail, not grain
+    yy, xx = np.mgrid[0:120, 0:160]
+    clean, frames = None, []
+    for t in range(5):
+        # non-rigid sub-pixel wobble: no block vector can line it up
+        ox = 0.6 * np.sin(yy / 5.0 + 1.7 * t) + 3
+        oy = 0.6 * np.cos(xx / 6.0 + 2.3 * t) + 3
+        x0, y0 = np.floor(xx + ox).astype(int), np.floor(yy + oy).astype(int)
+        fx, fy = (xx + ox - x0), (yy + oy - y0)
+        im = (tex[y0, x0] * (1 - fx) * (1 - fy) + tex[y0, x0 + 1] * fx * (1 - fy)
+              + tex[y0 + 1, x0] * (1 - fx) * fy + tex[y0 + 1, x0 + 1] * fx * fy).astype(np.float32)
+        rgb = np.stack([im] * 3, -1)
+        if t == 2:
+            clean = rgb.copy()
+        frames.append(np.clip(rgb + rng.normal(0, 0.01, rgb.shape).astype(np.float32), 0, 1))
+    out = tn.denoise(frames, 2, 0.8, 0.05, True)
+    before = float(np.sqrt(((frames[2] - clean) ** 2).mean()))
+    after = float(np.sqrt(((out - clean) ** 2).mean()))
+    assert after <= before * 1.25

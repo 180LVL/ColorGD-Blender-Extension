@@ -296,7 +296,9 @@ class COLORGD_OT_window_track(Operator):
                 msg = "The centre of window %d is too close to the picture edge to track" % i
             else:
                 msg = "Window %d tracked over %d frames" % (i, n)
-                if lost_at is not None:
+                if lost_at is not None and reason == "cut":
+                    msg += "; stopped at the shot change at frame %d" % (lost_at + 1)
+                elif lost_at is not None:
                     msg += "; %s at frame %d (move the window there and track again)" % (
                         "left the picture" if reason == "edge" else "lost", lost_at + 1)
             bpy.context.window_manager.colorgd.track_status = msg

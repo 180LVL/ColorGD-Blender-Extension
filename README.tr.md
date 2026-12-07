@@ -59,7 +59,7 @@ dosyalar asla değiştirilmez, Blender'ın renk yönetimine dokunulmaz.
 
 ## Testler
 
-231 birim testi (Blender gerekmez), 18 arka plan testi, 101 GPU/CPU uyumluluk
+237 birim testi (Blender gerekmez), 18 arka plan testi, 101 GPU/CPU uyumluluk
 testi ve fare / klavye olaylarıyla stüdyoyu kullanan 61 adımlı arayüz testi.
 Ayrıntılar: [CONTRIBUTING.md](CONTRIBUTING.md#tests).
 
@@ -68,13 +68,20 @@ python -m pip install -r requirements-dev.txt
 python -m pytest tests/unit -q
 ```
 
+`tools/field_test.py` kendi görüntünüz üzerinde kesme tespiti, takip ve zamansal
+gürültü azaltmayı çalıştırır; JSON rapor ve temas sayfaları yazar:
+
+```powershell
+python tools/field_test.py klibim.mp4 --out saha_raporu
+```
+
 ## Bilinen sınırlamalar
 
 Tam liste [sürüm notlarında](colorgd/docs/RELEASE_NOTES.md#known-limitations).
-Kısaca: Blender'ın compositor düğümlerinde renk düzenleme yok; takip, kart
-bulma, zamansal gürültü azaltma ve geçiş tespiti üretilmiş test görüntüleriyle
-doğrulandı, henüz çok çeşitli gerçek kamera çekimleriyle değil; yalnızca
-Windows / OpenGL test edildi.
+Kısaca: Blender'ın compositor düğümlerinde renk düzenleme yok; kesme tespiti,
+pencere takibi ve zamansal gürültü azaltma bir gerçek kısa film (*Tears of
+Steel*) ve bir test dizisi (*park_joy*) üzerinde denendi, kart bulma ve geçişler
+yalnızca üretilmiş görüntülerle; yalnızca Windows / OpenGL test edildi.
 
 ## Lisans
 
