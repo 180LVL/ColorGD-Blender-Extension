@@ -1,0 +1,106 @@
+{
+  "name": "ColorGD Example",
+  "media": [
+    {
+      "uid": "d_test_scene",
+      "path": "media\\colorgd_test_scene.png",
+      "kind": "IMAGE",
+      "input_space": "SRGB",
+      "input_assumed": true,
+      "current_frame": 0,
+      "range_in": 0,
+      "range_out": 0,
+      "grade": {
+        "params": {
+          "lift_r": -0.01,
+          "lift_b": 0.02,
+          "gain_r": 1.03,
+          "gain_b": 0.97,
+          "contrast": 1.15,
+          "pivot": 0.42,
+          "saturation": 54.0,
+          "mix_orange_sat": 10.0,
+          "mix_green_sat": -35.0,
+          "mix_aqua_hue": 20.0,
+          "mix_blue_hue": -15.0,
+          "split_enabled": true,
+          "split_shadow_color": [
+            0.18,
+            0.45,
+            0.55
+          ],
+          "split_shadow_amount": 0.35,
+          "split_highlight_color": [
+            1.0,
+            0.66,
+            0.38
+          ],
+          "split_highlight_amount": 0.25,
+          "split_balance": 0.05,
+          "filmlook_enabled": true,
+          "filmlook_amount": 0.3,
+          "vignette_enabled": true,
+          "vignette_amount": 0.18
+        },
+        "curves": {}
+      },
+      "rel_path": "media\\colorgd_test_scene.png"
+    },
+    {
+      "uid": "gd_test_clip",
+      "path": "media\\colorgd_test_clip.mp4",
+      "kind": "VIDEO",
+      "input_space": "REC709",
+      "input_assumed": true,
+      "current_frame": 0,
+      "range_in": 0,
+      "range_out": 99,
+      "grade": {
+        "params": {
+          "temperature": 22.0,
+          "tint": 4.0,
+          "gain_r": 1.04,
+          "gain_b": 0.94,
+          "highlights": -6.0,
+          "saturation": 56.0,
+          "split_enabled": true,
+          "split_shadow_color": [
+            0.55,
+            0.38,
+            0.3
+          ],
+          "split_shadow_amount": 0.1,
+          "split_highlight_color": [
+            1.0,
+            0.72,
+            0.38
+          ],
+          "glow_enabled": true,
+          "glow_intensity": 0.15,
+          "glow_threshold": 0.8,
+          "glow_color": [
+            1.0,
+            0.85,
+            0.6
+          ]
+        },
+        "curves": {}
+      },
+      "rel_path": "media\\colorgd_test_clip.mp4"
+    }
+  ],
+  "media_index": 0,
+  "working_space": "DISPLAY",
+  "viewer_display": "SRGB",
+  "snapshots": {
+    "A": "",
+    "B": "",
+    "C": ""
+  },
+  "export": {},
+  "format": "colorgd-project",
+  "version": 1,
+  "schema": 1,
+  "modified": 1796551523.6938696,
+  "created": 1796551523.6938696
+}

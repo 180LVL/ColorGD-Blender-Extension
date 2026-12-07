@@ -1,0 +1,33 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Unit tests
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest tests/unit -q
+      - name: Build
+        run: python tools/build_release.py
+      - name: Check the tag matches the manifest version
+        run: |
+          v=$(grep -E '^version' colorgd/blender_manifest.toml | sed -E 's/.*"(.*)".*/\1/')
+          test "v$v" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != manifest v$v"; exit 1; }
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/colorgd-*.zip dist/colorgd-*.zip.sha256 \
+            --title "ColorGD ${GITHUB_REF_NAME}" --notes-file colorgd/docs/RELEASE_NOTES.md --draft

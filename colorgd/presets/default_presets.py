@@ -1,0 +1,133 @@
+"""Built-in ColorGD presets.  Every preset contains real grading values."""
+from __future__ import annotations
+
+TEAL = [0.18, 0.45, 0.55]
+ORANGE = [1.0, 0.66, 0.38]
+
+DEFAULT_PRESETS = [
+    {
+        "id": "builtin.clean_natural", "name": "Clean Natural", "category": "NATURAL",
+        "description": "Gentle contrast, true colour and a touch of midtone detail. A safe starting point for any image.",
+        "params": {"contrast": 1.06, "pivot": 0.45, "saturation": 53, "midtone_detail": 8, "highlights": -8, "shadows": 4},
+    },
+    {
+        "id": "builtin.teal_orange", "name": "Cinematic Teal & Orange", "category": "CINEMATIC",
+        "description": "Blockbuster complementary look: teal shadows, warm skin and highlights, filmic contrast.",
+        "params": {"contrast": 1.15, "pivot": 0.42, "saturation": 54, "lift_b": 0.02, "lift_r": -0.01, "gain_r": 1.03,
+                   "gain_b": 0.97, "split_enabled": True, "split_shadow_color": TEAL, "split_shadow_amount": 0.35,
+                   "split_highlight_color": ORANGE, "split_highlight_amount": 0.25, "split_balance": 0.05,
+                   "mix_orange_sat": 10, "mix_blue_hue": -15, "mix_aqua_hue": 20, "mix_green_sat": -35,
+                   "filmlook_enabled": True, "filmlook_amount": 0.3, "vignette_enabled": True, "vignette_amount": 0.18},
+    },
+    {
+        "id": "builtin.hollywood_contrast", "name": "Hollywood Contrast", "category": "CINEMATIC",
+        "description": "Deep blacks, rich mids and a strong S-curve for a dramatic feature-film punch.",
+        "params": {"contrast": 1.28, "pivot": 0.43, "saturation": 52, "lift_m": -0.02, "highlights": -12,
+                   "midtone_detail": 14, "filmlook_enabled": True, "filmlook_amount": 0.25},
+        "curves": {"master": [[0.0, 0.0], [0.22, 0.17], [0.5, 0.5], [0.8, 0.86], [1.0, 1.0]]},
+    },
+    {
+        "id": "builtin.golden_hour", "name": "Warm Golden Hour", "category": "NATURAL",
+        "description": "Late sun warmth: golden highlights, soft warm shadows and glowing skin.",
+        "params": {"temperature": 22, "tint": 4, "saturation": 56, "gain_r": 1.04, "gain_b": 0.94, "highlights": -6,
+                   "split_enabled": True, "split_highlight_color": [1.0, 0.72, 0.38], "split_highlight_amount": 0.3,
+                   "split_shadow_color": [0.55, 0.38, 0.3], "split_shadow_amount": 0.1,
+                   "glow_enabled": True, "glow_intensity": 0.15, "glow_threshold": 0.8, "glow_color": [1.0, 0.85, 0.6]},
+    },
+    {
+        "id": "builtin.cold_nordic", "name": "Cold Nordic", "category": "MOOD",
+        "description": "Crisp Scandinavian cold: blue shadows, muted greens, clean whites.",
+        "params": {"temperature": -24, "tint": -3, "saturation": 42, "contrast": 1.08, "lift_b": 0.03, "lift_m": 0.01,
+                   "mix_green_sat": -45, "mix_yellow_sat": -30, "mix_blue_sat": 10, "highlights": -5,
+                   "split_enabled": True, "split_shadow_color": [0.25, 0.4, 0.65], "split_shadow_amount": 0.3,
+                   "split_highlight_amount": 0.0},
+    },
+    {
+        "id": "builtin.vintage_70s", "name": "Vintage 70s Film", "category": "FILM",
+        "description": "Faded blacks, warm yellow-green cast, soft contrast and visible grain.",
+        "params": {"temperature": 12, "tint": -6, "saturation": 40, "contrast": 0.92, "gain_b": 0.9,
+                   "split_enabled": True, "split_highlight_color": [1.0, 0.8, 0.45], "split_highlight_amount": 0.35,
+                   "split_shadow_color": [0.35, 0.45, 0.35], "split_shadow_amount": 0.2,
+                   "grain_enabled": True, "grain_amount": 0.3, "grain_size": 1.8, "vignette_enabled": True,
+                   "vignette_amount": 0.3, "halation_enabled": True, "halation_intensity": 0.2},
+        "curves": {"master": [[0.0, 0.08], [0.5, 0.5], [1.0, 0.92]], "blue": [[0.0, 0.06], [1.0, 0.9]]},
+    },
+    {
+        "id": "builtin.soft_film", "name": "Soft Film", "category": "FILM",
+        "description": "Low contrast negative-film feel with lifted shadows, soft highlights and fine grain.",
+        "params": {"contrast": 0.9, "lift_m": 0.03, "highlights": -18, "saturation": 46, "filmlook_enabled": True,
+                   "filmlook_amount": 0.5, "softness_enabled": True, "softness_amount": 0.15, "softness_radius": 2.5,
+                   "grain_enabled": True, "grain_amount": 0.15, "grain_size": 1.2},
+    },
+    {
+        "id": "builtin.moody_dark", "name": "Moody Dark", "category": "MOOD",
+        "description": "Low-key, desaturated and dramatic with crushed teal shadows and a heavy vignette.",
+        "params": {"exposure": -0.3, "contrast": 1.2, "saturation": 38, "lift_m": -0.02, "highlights": -20,
+                   "split_enabled": True, "split_shadow_color": [0.15, 0.38, 0.42], "split_shadow_amount": 0.35,
+                   "split_highlight_amount": 0.08, "vignette_enabled": True, "vignette_amount": 0.4,
+                   "vignette_midpoint": 0.45, "mix_orange_sat": -10, "mix_green_sat": -40},
+    },
+    {
+        "id": "builtin.urban_night", "name": "Urban Night", "category": "CREATIVE",
+        "description": "Neon night city: cyan-magenta separation, glowing lights and deep blacks.",
+        "params": {"temperature": -12, "tint": 10, "contrast": 1.18, "saturation": 60, "lift_m": -0.015,
+                   "mix_blue_hue": 20, "mix_purple_sat": 30, "mix_magenta_sat": 25, "mix_orange_hue": -10,
+                   "glow_enabled": True, "glow_intensity": 0.45, "glow_threshold": 0.65, "glow_radius": 16,
+                   "halation_enabled": True, "halation_intensity": 0.25, "vignette_enabled": True, "vignette_amount": 0.25},
+    },
+    {
+        "id": "builtin.luxury_commercial", "name": "Luxury Commercial", "category": "COMMERCIAL",
+        "description": "Polished premium look: clean whites, rich but controlled colour, crisp detail and soft bloom.",
+        "params": {"contrast": 1.1, "saturation": 54, "color_boost": 15, "midtone_detail": 12, "highlights": -10,
+                   "white_level": 0.98, "sharpen_enabled": True, "sharpen_amount": 0.35, "bloom_enabled": True,
+                   "bloom_intensity": 0.08, "tint": 2, "gain_m": 1.03},
+    },
+    {
+        "id": "builtin.documentary_neutral", "name": "Documentary Neutral", "category": "NATURAL",
+        "description": "Honest, slightly desaturated naturalism with protected highlights.",
+        "params": {"contrast": 1.04, "saturation": 46, "highlights": -14, "shadows": 6, "midtone_detail": 5},
+    },
+    {
+        "id": "builtin.pastel_dream", "name": "Pastel Dream", "category": "CREATIVE",
+        "description": "Airy pastels: bright, lifted, low contrast with pink-lavender tones.",
+        "params": {"exposure": 0.25, "contrast": 0.82, "lift_m": 0.06, "saturation": 40, "tint": 8,
+                   "split_enabled": True, "split_highlight_color": [1.0, 0.82, 0.88], "split_highlight_amount": 0.25,
+                   "split_shadow_color": [0.6, 0.55, 0.85], "split_shadow_amount": 0.2, "bloom_enabled": True,
+                   "bloom_intensity": 0.15},
+    },
+    {
+        "id": "builtin.dramatic_noir", "name": "Dramatic Noir", "category": "BW",
+        "description": "High-contrast black & white with a red-filter response, grain and vignette.",
+        "params": {"stack_order_a": "MIXER,PRIMARIES,LOG,CURVES", "saturation": 0, "contrast": 1.35, "pivot": 0.42, "mix_red_lum": 30, "mix_orange_lum": 25,
+                   "mix_blue_lum": -40, "mix_aqua_lum": -25, "grain_enabled": True, "grain_amount": 0.28,
+                   "vignette_enabled": True, "vignette_amount": 0.45, "midtone_detail": 20},
+        "curves": {"master": [[0.0, 0.0], [0.25, 0.18], [0.75, 0.84], [1.0, 1.0]]},
+    },
+    {
+        "id": "builtin.summer_vibes", "name": "Summer Vibes", "category": "COMMERCIAL",
+        "description": "Sunny and fresh: warm highlights, vivid turquoise and greens, bright exposure.",
+        "params": {"exposure": 0.15, "temperature": 10, "saturation": 60, "color_boost": 30, "contrast": 1.06,
+                   "mix_aqua_sat": 25, "mix_blue_hue": -10, "mix_green_hue": 10, "mix_yellow_sat": 15,
+                   "split_enabled": True, "split_highlight_color": [1.0, 0.8, 0.5], "split_highlight_amount": 0.15,
+                   "split_shadow_amount": 0.0},
+    },
+    {
+        "id": "builtin.pro_film_look", "name": "Professional Film Look", "category": "FILM",
+        "description": "Modern print-film emulation: filmic roll-off, subtle crossover, halation and fine grain.",
+        "params": {"contrast": 1.12, "pivot": 0.44, "saturation": 50, "filmlook_enabled": True, "filmlook_amount": 0.75,
+                   "halation_enabled": True, "halation_intensity": 0.18, "halation_threshold": 0.75,
+                   "grain_enabled": True, "grain_amount": 0.18, "grain_size": 1.3, "vignette_enabled": True,
+                   "vignette_amount": 0.15, "mix_green_hue": 12, "mix_green_sat": -15},
+    },
+    {
+        "id": "builtin.bleach_bypass", "name": "Bleach Bypass", "category": "FILM",
+        "description": "Silver-retention look: reduced saturation, harsh contrast, metallic highlights.",
+        "params": {"saturation": 28, "contrast": 1.3, "midtone_detail": 25, "highlights": -6, "lift_m": -0.015,
+                   "filmlook_enabled": True, "filmlook_amount": 0.4, "grain_enabled": True, "grain_amount": 0.2},
+    },
+    {
+        "id": "builtin.clean_bw", "name": "Clean Black & White", "category": "BW",
+        "description": "Neutral monochrome with balanced tonal response.",
+        "params": {"stack_order_a": "MIXER,PRIMARIES,LOG,CURVES", "saturation": 0, "contrast": 1.12, "midtone_detail": 10, "mix_red_lum": 10, "mix_blue_lum": -10},
+    },
+]

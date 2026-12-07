@@ -1,0 +1,54 @@
+name: Bug report
+description: Something does not work as described in the manual
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report a problem. Please check the [manual](../blob/main/colorgd/docs/USER_MANUAL.md) and the known limitations in the [release notes](../blob/main/colorgd/docs/RELEASE_NOTES.md) first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the studio (F10)
+        2. Import ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: blender
+    attributes:
+      label: Blender version
+      placeholder: "5.1.0"
+    validations:
+      required: true
+  - type: input
+    id: colorgd
+    attributes:
+      label: ColorGD version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and GPU
+      placeholder: "Windows 11, NVIDIA RTX 3060"
+  - type: textarea
+    id: media
+    attributes:
+      label: Media details
+      description: Format, resolution, frame rate, colour space / HDR (the output of `ffprobe file` helps).
+  - type: textarea
+    id: log
+    attributes:
+      label: Console output
+      description: Window → Toggle System Console (Windows) or the terminal Blender was started from.
+      render: text

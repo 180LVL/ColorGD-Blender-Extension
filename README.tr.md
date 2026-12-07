@@ -1,0 +1,82 @@
+<div align="center">
+
+# ColorGD
+
+**Blender içinde profesyonel renk düzenleme (color grading) stüdyosu**
+— fotoğraflar, video dosyaları ve Blender render'ları için.
+
+[English](README.md) · [Kurulum](#kurulum) · [Kullanım kılavuzu (İngilizce)](colorgd/docs/USER_MANUAL.md) · [Sürüm notları](colorgd/docs/RELEASE_NOTES.md)
+
+![ColorGD Studio](docs/images/studio.png)
+
+</div>
+
+ColorGD, Blender'ı bir renk düzenleme stüdyosuna çevirir: **F10**'a
+bastığınızda medya havuzu, GPU görüntüleyici, renk tekerlekleri, eğriler,
+ölçüm araçları (scope), zaman çizelgesi ve denetçi paneli açılır; hepsi
+Blender'ın kendi alanlarıyla kurulmuştur. Her şey **tahribatsızdır**: kaynak
+dosyalar asla değiştirilmez, Blender'ın renk yönetimine dokunulmaz.
+
+## Özellikler
+
+**Renk düzenleme**
+- Lift / Gamma / Gain / Offset ve Log tekerlekleri, beyaz dengesi, kontrast ve pivot, HDR bölgeleri
+- Eğriler ve Hue-vs eğrileri, renk karıştırıcı, seçici (HSL anahtarlama), klip başına dört maske (power window)
+- LUT (`.cube` 1D / 3D), efektler (film görünümü, gren, parlama, halation, vinyet, keskinleştirme…), gamut sıkıştırma
+- Uzamsal gürültü azaltma, cilt güzelleştirme ve kamera + nesne hareketini telafi eden **zamansal gürültü azaltma**
+- Renk anahtar kareleri, hazır ayar kütüphanesi, ölçülen görüntü istatistiklerinden Otomatik Renk
+
+**Takip ve çekimler**
+- Maskelerde **düzlemsel takip**: konum, ölçek, dönüş veya tam perspektif; hareket tahmini, ani kamera savrulmasından sonra yeniden bulma, bulanık / kapanan karelerin köprülenmesi
+- **Sahne tespiti**: sert kesmeler, geçişler (3–7 karelik kısa olanlar dahil), kararmalar ve silme (wipe) geçişleri videoyu kendi renkleri olan çekimlere böler
+- Referans çekime **Çekim Eşleştirme**, tüm klip ve çekimlerin lightbox görünümü, referansla bölmeli karşılaştırma
+
+**Renk bilimi ve teslim**
+- 15 giriş / 9 çıkış renk uzayı, HDR10 (PQ) ve HLG çözme, ton eşleme, ST 2086 / MaxCLL meta verili 10-bit HDR dışa aktarma
+- 24 yamalı **renk kartı kalibrasyonu** (ΔE2000 raporu) ve otomatik kart bulma — küçük, döndürülmüş veya kısmen kapalı kartlar dahil
+- ASC CDL içe / dışa aktarma, printer lights, false color, kadraj kılavuzları, Teslim QC (EBU R103)
+- PNG / JPEG / TIFF / EXR, sesli H.264 / H.265 / ProRes / DNxHR, HD'den 8K DCI'ya teslim boyutları, LUT dışa aktarma
+- Blender'ın render ettiği her karenin renklendirilmiş kopyası; yeniden bağlama ve çökme kurtarmalı `.colorgd` projeleri
+- İngilizce ve Türkçe arayüz
+
+## Kurulum
+
+1. [Releases](https://github.com/180LVL/ColorGD/releases) sayfasından `colorgd-1.0.0.zip` dosyasını indirin
+   (veya aşağıdaki gibi kendiniz derleyin).
+2. Blender → *Edit → Preferences → Get Extensions* → ▾ menüsü → **Install from Disk…** → ZIP'i seçin.
+3. Video için [FFmpeg](https://ffmpeg.org/download.html) kurun; `PATH`'te değilse `bin` klasörünü
+   *Preferences → ColorGD → Paths* bölümüne girin. Görseller FFmpeg olmadan çalışır.
+4. **F10** ile ColorGD Studio'yu açın, *Media → Import Media* ile dosya ekleyin.
+5. Türkçe arayüz için Blender dilini Türkçe yapın (*Preferences → Interface → Translation*).
+
+## Gereksinimler
+
+| | |
+|---|---|
+| Blender | 4.2 veya üstü (5.1 ile geliştirildi ve test edildi) |
+| İşletim sistemi / GPU | Windows 10, OpenGL (NVIDIA RTX 2070) ile test edildi; macOS, Linux, Vulkan ve Metal henüz test edilmedi |
+| FFmpeg | İsteğe bağlı, video için |
+
+## Testler
+
+231 birim testi (Blender gerekmez), 18 arka plan testi, 101 GPU/CPU uyumluluk
+testi ve fare / klavye olaylarıyla stüdyoyu kullanan 61 adımlı arayüz testi.
+Ayrıntılar: [CONTRIBUTING.md](CONTRIBUTING.md#tests).
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest tests/unit -q
+```
+
+## Bilinen sınırlamalar
+
+Tam liste [sürüm notlarında](colorgd/docs/RELEASE_NOTES.md#known-limitations).
+Kısaca: Blender'ın compositor düğümlerinde renk düzenleme yok; takip, kart
+bulma, zamansal gürültü azaltma ve geçiş tespiti üretilmiş test görüntüleriyle
+doğrulandı, henüz çok çeşitli gerçek kamera çekimleriyle değil; yalnızca
+Windows / OpenGL test edildi.
+
+## Lisans
+
+ColorGD özgür yazılımdır; Blender gibi
+[GNU GPL v3.0 veya sonrası](LICENSE) ile lisanslanmıştır.

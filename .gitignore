@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Build output (attach release ZIPs to GitHub Releases instead)
+dist/
+
+# Test output written by the Blender test runners
+tests/blender/export_out/
+tests/blender/shots/
+tests/blender/*_report.json
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

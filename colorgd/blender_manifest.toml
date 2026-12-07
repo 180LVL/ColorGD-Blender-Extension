@@ -1,0 +1,18 @@
+schema_version = "1.0.0"
+
+id = "colorgd"
+version = "1.0.0"
+name = "ColorGD - Color Grading Studio"
+tagline = "Colour grading studio for images, videos and renders"
+maintainer = "ColorGD"
+type = "add-on"
+website = "https://github.com/180LVL/ColorGD"
+
+tags = ["Render", "Compositing", "Sequencer"]
+
+blender_version_min = "4.2.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+
+[permissions]
+files = "Import media, LUTs and presets; export images and videos"
