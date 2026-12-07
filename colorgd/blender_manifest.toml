@@ -6,7 +6,7 @@ name = "ColorGD - Color Grading Studio"
 tagline = "Colour grading studio for images, videos and renders"
 maintainer = "ColorGD"
 type = "add-on"
-website = "https://github.com/180LVL/ColorGD"
+website = "https://github.com/180LVL/ColorGD-Blender-Extension"
 
 tags = ["Render", "Compositing", "Sequencer"]
 

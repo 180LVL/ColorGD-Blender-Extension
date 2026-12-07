@@ -15,8 +15,8 @@ bl_info = {
     "location": "F10 / F3 'ColorGD Studio' / Top bar menus in the studio",
     "description": "Colour grading studio for images, videos and Blender renders",
     "category": "Render",
-    "doc_url": "https://github.com/180LVL/ColorGD/blob/main/colorgd/docs/USER_MANUAL.md",
-    "tracker_url": "https://github.com/180LVL/ColorGD/issues",
+    "doc_url": "https://github.com/180LVL/ColorGD-Blender-Extension/blob/main/colorgd/docs/USER_MANUAL.md",
+    "tracker_url": "https://github.com/180LVL/ColorGD-Blender-Extension/issues",
     "support": "COMMUNITY",
 }
 
