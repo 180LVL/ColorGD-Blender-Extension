@@ -138,7 +138,8 @@ class VideoInfo:
             return "bt601"
         if cs == "bt709":
             return "bt709"
-        return "bt709" if self.height >= 720 else "bt601"
+        # untagged: HD by width or height, like mpv / VLC / browsers (1280x534 scope is HD, not SD)
+        return "bt709" if (self.width >= 1280 or self.height > 576) else "bt601"
 
     @property
     def full_range(self) -> bool:
@@ -195,7 +196,7 @@ def probe(path: str) -> VideoInfo:
 
 def _scale_filter(info: VideoInfo, width: int, height: int) -> str:
     rng = "full" if info.full_range else "limited"
-    return "scale=%d:%d:flags=bicubic:in_color_matrix=%s:in_range=%s:out_range=full" % (width, height, info.matrix, rng)
+    return "scale=%d:%d:flags=bicubic+accurate_rnd:in_color_matrix=%s:in_range=%s:out_range=full" % (width, height, info.matrix, rng)
 
 
 PIPE_BUFFER = 8 << 20
@@ -396,6 +397,10 @@ COLOR_TAGS = {
 }
 
 
+# transfer names the setparams filter spells differently from the -color_trc option
+_SETPARAMS_TRC = {"gamma22": "bt470m", "gamma28": "bt470bg"}
+
+
 def color_tags(output_space: str):
     """ffmpeg colour tags for an output space; ``None`` when video cannot carry it."""
     return COLOR_TAGS.get(output_space)
@@ -424,14 +429,19 @@ def build_encode_command(s: EncodeSettings) -> List[str]:
         raise RuntimeError("HDR (PQ / HLG) video needs a 10-bit codec")
     swmatrix = "bt2020" if s.color_tag.startswith("bt2020") else s.color_tag
     pad = ("pad=%d:%d:%d:%d:color=black," % tuple(s.pad_to)) if s.pad_to else ""
-    cmd += ["-vf", pad + "scale=out_color_matrix=%s:out_range=tv,format=%s" % (swmatrix, pix), "-c:v", enc] + list(extra)
+    prim, trc = s.color_primaries or s.color_tag, s.color_trc or s.color_tag
+    # the encoders take the colour description from the frames: without setparams only the
+    # matrix (set by scale) reaches the file and primaries / transfer stay "unknown"
+    tag = "setparams=colorspace=%s:color_primaries=%s:color_trc=%s:range=tv" % (
+        s.color_tag, prim, _SETPARAMS_TRC.get(trc, trc))
+    cmd += ["-vf", pad + "scale=out_color_matrix=%s:out_range=tv:flags=accurate_rnd,format=%s,%s" % (swmatrix, pix, tag),
+            "-c:v", enc] + list(extra)
     if s.codec in ("H264", "H265"):
         if s.rate_mode == "CRF":
             cmd += ["-crf", str(int(s.crf))]
         else:
             br = "%dk" % int(s.bitrate_mbps * 1000)
             cmd += ["-b:v", br, "-maxrate", br, "-bufsize", "%dk" % int(s.bitrate_mbps * 2000)]
-    prim, trc = s.color_primaries or s.color_tag, s.color_trc or s.color_tag
     cmd += ["-colorspace", s.color_tag, "-color_primaries", prim, "-color_trc", trc, "-color_range", "tv"]
     if s.hdr and s.codec == "H265":
         # write the HDR signalling into the HEVC VUI as well (HDR10 / HLG players read it there)

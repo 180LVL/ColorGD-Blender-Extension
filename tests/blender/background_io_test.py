@@ -130,6 +130,81 @@ def _():
     return [state, info.frame_count]
 
 
+# (codec, bits, container, ffprobe pix_fmt, mean-error limit, colour-shift limit) in 0..1 units
+CODEC_CASES = [
+    ("H264", 8, "mp4", "yuv420p", 1.2 / 255, 0.4 / 255),
+    ("H264", 10, "mov", "yuv420p10le", 1.0 / 255, 0.3 / 255),
+    ("H265", 8, "mp4", "yuv420p", 1.2 / 255, 0.4 / 255),
+    ("H265", 10, "mp4", "yuv420p10le", 1.0 / 255, 0.3 / 255),
+    ("PRORES", 10, "mov", "yuv422p10le", 1.0 / 255, 0.3 / 255),
+    ("PRORES4444", 10, "mov", ("yuv444p10le", "yuv444p12le"), 1.0 / 255, 0.3 / 255),
+    ("DNXHR", 8, "mov", "yuv422p", 1.2 / 255, 0.4 / 255),
+]
+
+
+def _blocks(a, k=8):
+    """8 x 8 block means: compression and chroma subsampling move single pixels, not block colours."""
+    h, w = (a.shape[0] // k) * k, (a.shape[1] // k) * k
+    return a[:h, :w, :3].reshape(h // k, k, w // k, k, 3).mean(axis=(1, 3))
+
+
+@step("video_codecs_match_the_grade")
+def _():
+    """Every codec in the export menu: the file decodes to the graded picture ColorGD computed
+    (no colour shift from the YUV matrix / range), carries Rec.709 tags, the right pixel format,
+    frame count and audio."""
+    from colorgd.core import color_pipeline as cp
+    path = os.path.join(EXAMPLES, "colorgd_test_clip.mp4")
+    src = create_source(path, "VIDEO")
+    src.open()
+    g = gs.default_grade()
+    g["params"].update(lift_r=-0.01, lift_b=0.02, gain_r=1.03, gain_b=0.97, contrast=1.15, saturation=60.0)
+    w, h, n = 640, 360, 12
+    pk = pack_grade(g, PackContext(input_space="REC709", output_space="REC709", width=w, height=h))
+    rd = src.open_reader(0, w, h)
+    # a video file holds 0..1: the graded reference is clipped the same way before comparing
+    ref = [np.clip(cp.render(rd.read(), pk, i)[..., :3], 0, 1) for i in range(n)]
+    rd.close()
+    tags = ff.color_tags("REC709")
+    res, bad = {}, []
+    for codec, bits, ext, pix, lim_err, lim_shift in CODEC_CASES:
+        out = os.path.join(OUT, "codec_%s_%d.%s" % (codec, bits, ext))
+        st = ff.EncodeSettings(path=out, width=w, height=h, fps_text=src.info.fps_text, codec=codec, bit_depth=bits,
+                               audio_source=path, audio_mode="PCM" if ext == "mov" else "AAC",
+                               audio_start=0.0, audio_duration=n / src.info.fps,
+                               color_tag=tags[0], color_primaries=tags[1], color_trc=tags[2])
+        job = VideoExportJob(src, pk, st, 0, n - 1)
+        job.start()
+        state = job.wait(300)
+        assert state == job.DONE, (codec, bits, state, job.error)
+        info = ff.probe(out)
+        assert (info.width, info.height, info.frame_count) == (w, h, n), (codec, info)
+        # FFmpeg's ProRes decoder reports every 4444 stream as 12-bit, whatever the encoder was fed
+        assert info.pix_fmt in ((pix,) if isinstance(pix, str) else pix), (codec, bits, info.pix_fmt)
+        assert (info.color_space, info.color_primaries, info.color_transfer) == ("bt709", "bt709", "bt709"), \
+            (codec, info.color_space, info.color_primaries, info.color_transfer)
+        assert info.has_audio, codec
+        back = create_source(out, "VIDEO")
+        back.open()
+        brd = back.open_reader(0, w, h)          # 16-bit decode, like the source
+        errs, shifts = [], []
+        for i in range(n):
+            got = brd.read()
+            assert got is not None, (codec, "frame", i)
+            d = _blocks(got.astype(np.float32)) - _blocks(ref[i].astype(np.float32))
+            errs.append(float(np.abs(d).mean()))
+            shifts.append(np.abs(d.mean(axis=(0, 1))).max())
+        brd.close()
+        back.close()
+        err, shift = float(np.mean(errs)), float(np.max(shifts))
+        res["%s_%d" % (codec, bits)] = [round(err * 255, 2), round(shift * 255, 2)]   # in 8-bit steps
+        if not (err <= lim_err and shift <= lim_shift):
+            bad.append((codec, bits))
+    src.close()
+    assert not bad, (bad, res)
+    return res
+
+
 def _framed_video_export(preset, fit, nframes=3):
     from colorgd.core import framing as frm
     path = os.path.join(EXAMPLES, "colorgd_test_clip.mp4")

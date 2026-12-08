@@ -54,6 +54,16 @@ Tested with *Tears of Steel* (Blender Foundation, 12 min, 720p) and the
 * After the packed upload was added, a paused video frame could show black in
   the viewer: the depth test left on by Blender's draw callback discarded the
   unpack pass. Fixed and covered by the GUI test.
+* Exported videos carried only the colour matrix: primaries and transfer
+  were written as "unknown", so players could guess them wrong. Every codec
+  now tags all three (Rec.709, sRGB, Rec.2020, PQ, HLG…).
+* 8-bit exports (H.264, H.265, DNxHR) were shifted by up to 0.85/255 per channel
+  because the RGB→YUV step truncated instead of rounding; FFmpeg's accurate
+  rounding is now used when encoding and decoding (shift now ≤ 0.13/255, and
+  every codec decodes back within 0.6/255 of the grade).
+* Untagged letterboxed HD files (e.g. 1280×534 scope) were decoded with the
+  SD (Rec.601) matrix because only the height was checked; HD is now
+  recognised by width or height, as players do.
 
 ## Features
 * **ColorGD Studio** workspace (F10): media library, viewer, inspector,
@@ -123,8 +133,9 @@ Tested with *Tears of Steel* (Blender Foundation, 12 min, 720p) and the
 
 ## Verified on
 * Windows 10, Blender 5.1, OpenGL backend, NVIDIA RTX 2070, FFmpeg (gyan.dev 2026-06 git build).
-* Automated: 237 unit tests (core, no Blender), 18 background Blender tests
-  (I/O, video export with audio, cancel, example project, render hook for stills and animations,
+* Automated: 239 unit tests (core, no Blender), 19 background Blender tests
+  (I/O, video export with audio in every codec — H.264 / H.265 8 + 10 bit, ProRes 422 HQ, ProRes 4444,
+  DNxHR, MP4 and MOV — decoded back and compared with the grade, cancel, example project, render hook for stills and animations,
   HDR10/HLG decode accuracy, HDR10 export round trip, HDR10 metadata measured and read back
   with ffprobe, HDR→SDR, 4K DCI fit with bars, 2K Scope fill crop, 8K UHD still),
   101 GPU/CPU parity cases (incl. false colour, printer lights, ASC CDL, power windows, gamut

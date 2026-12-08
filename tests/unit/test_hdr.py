@@ -85,3 +85,25 @@ def test_hdr_encode_command():
     s.bit_depth, s.codec = 8, "DNXHR"
     with pytest.raises(RuntimeError):
         ff.build_encode_command(s)
+
+
+@pytest.mark.skipif(not ff.available(), reason="ffmpeg not installed")
+def test_encode_command_tags_frames_and_rounds():
+    """The encoders read primaries / transfer from the frames (setparams), not only from the
+    -color_* options, and the RGB->YUV step rounds instead of truncating (no 8-bit colour shift)."""
+    for space in ("REC709", "SRGB", "REC2100_PQ"):
+        cs, prim, trc = ff.color_tags(space)
+        s = ff.EncodeSettings(path="x.mov", width=64, height=64, fps_text="25/1", codec="PRORES", bit_depth=10,
+                              color_tag=cs, color_primaries=prim, color_trc=trc)
+        vf = ff.build_encode_command(s)
+        vf = vf[vf.index("-vf") + 1]
+        assert "flags=accurate_rnd" in vf
+        assert "setparams=colorspace=%s:color_primaries=%s:color_trc=%s:range=tv" % (cs, prim, trc) in vf
+
+
+def test_untagged_matrix_guess():
+    """Untagged files: HD sizes (also letterboxed scope 1280x534 / 1920x800) are Rec.709, SD is Rec.601."""
+    for (w, h), m in {(1280, 534): "bt709", (1920, 800): "bt709", (1280, 720): "bt709", (1024, 768): "bt709",
+                      (720, 576): "bt601", (720, 480): "bt601", (640, 360): "bt601"}.items():
+        assert ff.VideoInfo(path="x", width=w, height=h).matrix == m, (w, h)
+    assert ff.VideoInfo(path="x", width=1920, height=1080, color_space="smpte170m").matrix == "bt601"

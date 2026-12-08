@@ -98,8 +98,8 @@ produce the same pixels.
 
 | Suite | What it covers | Size |
 |---|---|---|
-| `tests/unit` | colour math, grading model, tracking, chart and scene detection, noise reduction, CDL, LUTs, HDR | 237 tests |
-| `tests/blender/background_io_test.py` | media I/O, video export with audio, render hook, HDR10 / HLG round trips, delivery sizes | 18 checks |
+| `tests/unit` | colour math, grading model, tracking, chart and scene detection, noise reduction, CDL, LUTs, HDR | 239 tests |
+| `tests/blender/background_io_test.py` | media I/O, video export with audio in every codec (colour checked), render hook, HDR10 / HLG round trips, delivery sizes | 19 checks |
 | `tests/blender/run_gpu_tests.py` | GPU shader output vs. the numpy reference | 101 cases |
 | `tests/blender/gui_studio_test.py` | the studio driven with simulated mouse / keyboard events, screenshots read back | 61 steps |
 

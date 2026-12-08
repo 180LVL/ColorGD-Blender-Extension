@@ -59,7 +59,7 @@ dosyalar asla değiştirilmez, Blender'ın renk yönetimine dokunulmaz.
 
 ## Testler
 
-237 birim testi (Blender gerekmez), 18 arka plan testi, 101 GPU/CPU uyumluluk
+239 birim testi (Blender gerekmez), 19 arka plan testi, 101 GPU/CPU uyumluluk
 testi ve fare / klavye olaylarıyla stüdyoyu kullanan 61 adımlı arayüz testi.
 Ayrıntılar: [CONTRIBUTING.md](CONTRIBUTING.md#tests).
 
