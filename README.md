@@ -8,7 +8,7 @@ for still images, video files and Blender renders.
 [![Tests](https://github.com/180LVL/ColorGD-Blender-Extension/actions/workflows/tests.yml/badge.svg)](https://github.com/180LVL/ColorGD-Blender-Extension/actions/workflows/tests.yml)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Blender 4.2+](https://img.shields.io/badge/Blender-4.2%2B-orange.svg)](https://www.blender.org/)
-[![Version](https://img.shields.io/badge/version-1.0.0-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.1-informational.svg)](CHANGELOG.md)
 
 [Install](#install) · [Features](#features) · [Manual](colorgd/docs/USER_MANUAL.md) · [Release notes](colorgd/docs/RELEASE_NOTES.md) · [Türkçe](README.tr.md)
 
@@ -54,7 +54,7 @@ never changed.
 
 ## Install
 
-1. Download `colorgd-1.0.0.zip` from the [Releases](https://github.com/180LVL/ColorGD-Blender-Extension/releases) page
+1. Download `colorgd-1.0.1.zip` from the [Releases](https://github.com/180LVL/ColorGD-Blender-Extension/releases) page
    (or build it, see below).
 2. Blender → *Edit → Preferences → Get Extensions* → ▾ menu → **Install from Disk…** → pick the ZIP.
 3. For video, install [FFmpeg](https://ffmpeg.org/download.html) and point *Preferences → ColorGD → Paths*

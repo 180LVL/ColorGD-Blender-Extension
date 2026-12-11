@@ -10,7 +10,7 @@ Blender (used by the test-suite); everything touching ``bpy`` is imported in
 bl_info = {
     "name": "ColorGD - Professional Color Grading Studio",
     "author": "ColorGD",
-    "version": (1, 0, 0),
+    "version": (1, 0, 1),
     "blender": (4, 2, 0),
     "location": "F10 / F3 'ColorGD Studio' / Top bar menus in the studio",
     "description": "Colour grading studio for images, videos and Blender renders",

@@ -8,7 +8,7 @@
 
 ## Install
 1. Open Blender → *Edit → Preferences → Get Extensions*.
-2. Top-right ▾ menu → **Install from Disk…** → choose `colorgd-1.0.0.zip`.
+2. Top-right ▾ menu → **Install from Disk…** → choose `colorgd-1.0.1.zip`.
 3. ColorGD is enabled automatically (it is a Blender extension).
 
 ## FFmpeg

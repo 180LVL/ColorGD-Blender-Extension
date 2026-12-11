@@ -6,6 +6,14 @@ including the known limitations, are in
 
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.1]
+
+Works on every Blender from 4.2 to 5.3 (all eight releases tested). Fixes:
+the extension could not be enabled on Blender 4.2–4.5; Detect Cuts could
+copy garbage settings into new shots or crash; grading render output during
+an animation render crashed Blender 5.2; 8-bit exports are rounded, carry
+full colour tags, and letterboxed HD is decoded with the HD matrix.
+
 ## [1.0.0]
 
 First public release: colour grading studio workspace (wheels, curves,

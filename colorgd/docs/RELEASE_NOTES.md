@@ -1,4 +1,20 @@
-# ColorGD 1.0.0 — Release notes
+# ColorGD 1.0.1 — Release notes
+
+## 1.0.1
+
+Compatibility release: ColorGD now works on every Blender from 4.2 to 5.3
+(4.2.23 LTS, 4.3.2, 4.4.3, 4.5.17 LTS, 5.0.1, 5.1.2, 5.2.5 LTS, 5.3.1), each
+tested from the installed extension ZIP. Fixed:
+
+* Blender 4.2–4.5 could not enable the extension ("name 'cmg' is not defined").
+* Detect Cuts could copy garbage settings into new shots, or crash.
+* Grading render output during an animation render crashed Blender 5.2.
+* 8-bit exports are rounded instead of truncated, full colour tags are written,
+  and letterboxed HD files are decoded with the HD matrix.
+
+Details of every fix are listed below.
+
+## 1.0.0
 
 First public release.
 

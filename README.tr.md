@@ -41,7 +41,7 @@ dosyalar asla değiştirilmez, Blender'ın renk yönetimine dokunulmaz.
 
 ## Kurulum
 
-1. [Releases](https://github.com/180LVL/ColorGD-Blender-Extension/releases) sayfasından `colorgd-1.0.0.zip` dosyasını indirin
+1. [Releases](https://github.com/180LVL/ColorGD-Blender-Extension/releases) sayfasından `colorgd-1.0.1.zip` dosyasını indirin
    (veya aşağıdaki gibi kendiniz derleyin).
 2. Blender → *Edit → Preferences → Get Extensions* → ▾ menüsü → **Install from Disk…** → ZIP'i seçin.
 3. Video için [FFmpeg](https://ffmpeg.org/download.html) kurun; `PATH`'te değilse `bin` klasörünü

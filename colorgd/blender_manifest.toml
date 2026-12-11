@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "colorgd"
-version = "1.0.0"
+version = "1.0.1"
 name = "ColorGD - Color Grading Studio"
 tagline = "Colour grading studio for images, videos and renders"
 maintainer = "180LVL"
