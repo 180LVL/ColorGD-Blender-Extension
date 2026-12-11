@@ -53,14 +53,36 @@ dosyalar asla değiştirilmez, Blender'ın renk yönetimine dokunulmaz.
 
 | | |
 |---|---|
-| Blender | 4.2 veya üstü (5.1 ile geliştirildi ve test edildi) |
-| İşletim sistemi / GPU | Windows 10, OpenGL (NVIDIA RTX 2070) ile test edildi; macOS, Linux, Vulkan ve Metal henüz test edilmedi |
+| Blender | 4.2 veya üstü (4.2'den 5.3'e kadar tüm sürümler test edildi, aşağıya bakın) |
+| İşletim sistemi / GPU | Windows 10 (NVIDIA RTX 2070), OpenGL ve Vulkan ile test edildi; macOS, Linux ve Metal henüz test edilmedi |
 | FFmpeg | İsteğe bağlı, video için |
+
+## Test edilen Blender sürümleri
+
+ColorGD, release ZIP'inden kurularak 4.2'den 5.3'e kadar bütün Blender
+sürümlerinde baştan sona test edildi ve hepsinde çalışıyor:
+
+| Blender | Sonuç |
+|---|---|
+| 4.2.23 LTS | ✅ çalışıyor |
+| 4.3.2 | ✅ çalışıyor |
+| 4.4.3 | ✅ çalışıyor |
+| 4.5.17 LTS | ✅ çalışıyor |
+| 5.0.1 | ✅ çalışıyor |
+| 5.1.2 | ✅ çalışıyor |
+| 5.2.5 LTS | ✅ çalışıyor |
+| 5.3.1 | ✅ çalışıyor (orada Blender'ın varsayılan GPU arka ucu Vulkan) |
+
+Her sürümde eklenti ZIP'i doğrulanıp kuruldu, ardından tüm Blender testleri hem
+kurulu eklentiden hem kaynak koddan çalıştırıldı: her format ve codec'te görsel /
+video içe ve dışa aktarma (geri okunup grade ile karşılaştırıldı), HDR10 / HLG,
+render entegrasyonu, GPU/CPU uyumluluğu ve fare / klavye olaylarıyla 62 adımlı
+stüdyo testi. Windows 10, NVIDIA RTX 2070.
 
 ## Testler
 
-239 birim testi (Blender gerekmez), 19 arka plan testi, 101 GPU/CPU uyumluluk
-testi ve fare / klavye olaylarıyla stüdyoyu kullanan 61 adımlı arayüz testi.
+241 birim testi (Blender gerekmez), 19 arka plan testi, 101 GPU/CPU uyumluluk
+testi ve fare / klavye olaylarıyla stüdyoyu kullanan 62 adımlı arayüz testi.
 Ayrıntılar: [CONTRIBUTING.md](CONTRIBUTING.md#tests).
 
 ```powershell

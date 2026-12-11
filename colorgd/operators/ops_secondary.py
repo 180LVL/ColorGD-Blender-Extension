@@ -426,17 +426,24 @@ class COLORGD_OT_keyframe_jump(Operator):
 # ---------------------------------------------------------------------------
 # scene cut detection -> shots
 # ---------------------------------------------------------------------------
+_SHOT_COPY = ("filepath", "kind", "width", "height", "fps", "fps_text", "frame_count", "duration", "file_size",
+              "codec", "bit_depth", "is_float", "has_audio", "audio_codec", "input_space", "input_assumed")
+
+
 def make_shot(st, src_item, first: int, last: int, number: int):
+    # read the source first: media.add() reallocates the collection, after which ``src_item``
+    # points to freed memory (garbage values or a crash, seen in Blender 4.2)
+    fields = {k: getattr(src_item, k) for k in _SHOT_COPY}
+    grade = grade_to_dict(src_item.grade)
     it = st.media.add()
     it.uid = uuid.uuid4().hex[:12]
-    for k in ("filepath", "kind", "width", "height", "fps", "fps_text", "frame_count", "duration", "file_size",
-              "codec", "bit_depth", "is_float", "has_audio", "audio_codec", "input_space", "input_assumed"):
-        setattr(it, k, getattr(src_item, k))
-    dict_to_grade(it.grade, grade_to_dict(src_item.grade))
+    for k, v in fields.items():
+        setattr(it, k, v)
+    dict_to_grade(it.grade, grade)
     it.is_shot = True
     it.range_in, it.range_out = int(first), int(last)
     it.current_frame = int(first)
-    base = os.path.splitext(os.path.basename(src_item.filepath))[0]
+    base = os.path.splitext(os.path.basename(fields["filepath"]))[0]
     it.shot_name = "%s  Shot %02d" % (base, number)
     return it
 

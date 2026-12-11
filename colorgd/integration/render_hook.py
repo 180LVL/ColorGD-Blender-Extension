@@ -5,6 +5,13 @@ reproduced exactly inside it.  Instead, when 'Grade Render Output' is enabled, e
 file Blender saves (``render_write`` handler) is read back, graded with the exact
 ColorGD pipeline (same code as the viewer and exports) and written next to it with
 a suffix.  Blender's own output file is never modified.
+
+While a render runs, the handlers only note which files were written.  Reading and
+writing the images needs temporary datablocks, and adding or removing datablocks
+during an animation render breaks the render's depsgraph (Blender 5.2 crashes on the
+next frame); in the UI the render handlers also run on the render thread.  So the
+frames are graded after the render: right away in background mode (``blender -b``),
+else by a timer on the main thread.
 """
 from __future__ import annotations
 
@@ -29,7 +36,7 @@ def _grade_item(st):
     return st.active_item()
 
 
-def grade_rendered_file(scene, path: str) -> str:
+def grade_rendered_file(scene, path: str, frame=None) -> str:
     st = scene.colorgd
     item = _grade_item(st)
     if item is None:
@@ -46,7 +53,7 @@ def grade_rendered_file(scene, path: str) -> str:
     base, ext = os.path.splitext(path)
     fmt = "OPEN_EXR" if is_float else "PNG"
     out = base + (st.render_grade_suffix or "_colorgd") + (".exr" if is_float else ".png")
-    graded = grade_frame(rgb, pk, scene.frame_current, gpu_engine)
+    graded = grade_frame(rgb, pk, scene.frame_current if frame is None else int(frame), gpu_engine)
     return write_image(out, graded, fmt, 32 if is_float else 16, sources=(path,))
 
 
@@ -68,8 +75,12 @@ def written_path(scene):
     return max(found, key=os.path.getmtime)
 
 
+_pending = []   # (scene name, written file, frame) waiting to be graded
+
+
 @persistent
 def _on_render_write(scene, *_args):
+    """Only note the file: no datablocks may be added while the render runs."""
     st = getattr(scene, "colorgd", None)
     if st is None or not st.render_grade_enabled:
         return
@@ -77,18 +88,57 @@ def _on_render_write(scene, *_args):
     if path is None:
         log.warning("render output not found for frame %d", scene.frame_current)
         return
-    try:
-        out = grade_rendered_file(scene, path)
-        log.info("graded render output -> %s", out)
-    except Exception as exc:  # noqa: BLE001 - never break the render
-        log.error("grading render output failed: %s", exc)
+    _pending.append((scene.name, path, int(scene.frame_current)))
+
+
+def flush_pending() -> int:
+    """Grade the files noted during the render (main thread). Returns how many were written."""
+    done = 0
+    while _pending:
+        name, path, frame = _pending.pop(0)
+        scene = bpy.data.scenes.get(name)
+        if scene is None or not os.path.isfile(path):
+            continue
+        try:
+            out = grade_rendered_file(scene, path, frame)
+            log.info("graded render output -> %s", out)
+            done += 1
+        except Exception as exc:  # noqa: BLE001 - never break the render
+            log.error("grading render output failed: %s", exc)
+    return done
+
+
+def _flush_timer():
+    flush_pending()
+    return None
+
+
+@persistent
+def _on_render_end(scene, *_args):
+    if not _pending:
+        return
+    if bpy.app.background:
+        flush_pending()   # synchronous: the files exist when bpy.ops.render.render() returns
+    elif not bpy.app.timers.is_registered(_flush_timer):
+        bpy.app.timers.register(_flush_timer, first_interval=0.05)
+
+
+_HANDLERS = (("render_write", _on_render_write), ("render_complete", _on_render_end),
+             ("render_cancel", _on_render_end))
 
 
 def register():
-    if _on_render_write not in bpy.app.handlers.render_write:
-        bpy.app.handlers.render_write.append(_on_render_write)
+    for attr, fn in _HANDLERS:
+        lst = getattr(bpy.app.handlers, attr)
+        if fn not in lst:
+            lst.append(fn)
 
 
 def unregister():
-    if _on_render_write in bpy.app.handlers.render_write:
-        bpy.app.handlers.render_write.remove(_on_render_write)
+    for attr, fn in _HANDLERS:
+        lst = getattr(bpy.app.handlers, attr)
+        if fn in lst:
+            lst.remove(fn)
+    if bpy.app.timers.is_registered(_flush_timer):
+        bpy.app.timers.unregister(_flush_timer)
+    _pending.clear()

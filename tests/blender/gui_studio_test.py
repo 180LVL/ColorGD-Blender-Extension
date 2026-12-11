@@ -72,10 +72,57 @@ def ctx():
     return dict(window=w, screen=w.screen)
 
 
+# Screenshots are taken by a small modal operator, never under ``temp_override``: from a
+# timer, ``temp_override`` + ``screen.screenshot`` makes Blender 4.3 / 5.0 read the Python context
+# dict without the GIL while it redraws, and any add-on thread running Python at that moment
+# corrupts the heap (random crashes later; PYTHONMALLOC=debug reports "allocator called without
+# holding the GIL").  A modal operator gets the window context natively, without the dict.
+_SHOTS_PENDING = []
+
+
+class COLORGD_TEST_OT_shooter(bpy.types.Operator):
+    bl_idname = "colorgd_test.shooter"
+    bl_label = "ColorGD test screenshots"
+    bl_options = {"INTERNAL"}
+
+    def invoke(self, context, event):
+        self._timer = context.window_manager.event_timer_add(0.05, window=context.window)
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    def modal(self, context, event):
+        if event.type == "TIMER" and _SHOTS_PENDING:
+            req = _SHOTS_PENDING.pop(0)
+            try:
+                bpy.ops.screen.screenshot(filepath=req[0])
+            finally:
+                req[1] = True
+        return {"PASS_THROUGH"}
+
+
+_shooter = {"on": False}
+
+
 def shot(name):
+    """Generator: ``path = yield from shot(name)``."""
     path = os.path.join(SHOTS, name + ".png")
-    with bpy.context.temp_override(**ctx()):
-        bpy.ops.screen.screenshot(filepath=path)
+    fake = os.environ.get("COLORGD_TEST_FAKE_SHOTS", "")
+    if fake:   # diagnostics: no screenshot operator (steps that read pixels then fail)
+        import shutil
+        shutil.copyfile(fake, path)
+        return path
+    if not _shooter["on"]:
+        bpy.utils.register_class(COLORGD_TEST_OT_shooter)
+        with bpy.context.temp_override(**ctx()):   # invoking a modal does not redraw
+            bpy.ops.colorgd_test.shooter("INVOKE_DEFAULT")
+        _shooter["on"] = True
+    req = [path, False]
+    _SHOTS_PENDING.append(req)
+    t0 = time.time()
+    while not req[1] and time.time() - t0 < 15.0:
+        yield 0.05
+    if not req[1]:
+        raise RuntimeError("screenshot %s was not taken" % name)
     return path
 
 
@@ -169,7 +216,7 @@ def interaction_steps(st, runtime):
         _ev("LEFTMOUSE", "RELEASE", x, y)
         yield 0.8
         log("tool_tab_open", ui.active_panel_category == "Tool")
-        shot("07c_tool_tab")
+        yield from shot("07c_tool_tab")
     if "Grade" in seen:  # back to Grade with a real click
         x, y = seen["Grade"]
         _ev("MOUSEMOVE", "NOTHING", x, y)
@@ -177,9 +224,7 @@ def interaction_steps(st, runtime):
         _ev("LEFTMOUSE", "PRESS", x, y)
         _ev("LEFTMOUSE", "RELEASE", x, y)
     yield 0.8
-    shot("07b_after_interaction")
-
-
+    yield from shot("07b_after_interaction")
 def _viewer_pixels(path):
     """RGB (0-255) pixels of the viewer area in a screenshot."""
     import numpy as np
@@ -236,7 +281,7 @@ def tool_steps(st, runtime):
     # false colour: the viewer shows the band colours
     st.false_color = True
     yield 0.8
-    px = _viewer_pixels(shot("11_false_color"))
+    px = _viewer_pixels((yield from shot("11_false_color")))
     hits = 0
     for _lo, _hi, col, _lab in fc.BANDS:
         c = np.round(np.array(col) * 255.0)
@@ -246,7 +291,7 @@ def tool_steps(st, runtime):
     # frame guides: 2.39 mask + safe areas + thirds
     st.guide_aspect, st.guide_safe, st.guide_thirds, st.guide_opacity = "2.39", True, True, 1.0
     yield 0.6
-    px = _viewer_pixels(shot("12_guides_239"))
+    px = _viewer_pixels((yield from shot("12_guides_239")))
     black = float((px.max(axis=-1) <= 3).mean())   # the 2.39 bars over a 16:9 picture are pure black
     log("frame_guide_mask", black > 0.05, black_fraction=round(black, 3))
     st.guide_aspect, st.guide_safe, st.guide_thirds = "NONE", False, False
@@ -271,7 +316,7 @@ def hollywood_steps(st, runtime):
     st.compare_ref = "ORIGINAL"
     st.compare_mode = "WIPE_V"
     yield 0.8
-    orig = _viewer_pixels(shot("13_wipe_original"))
+    orig = _viewer_pixels((yield from shot("13_wipe_original")))
     st.compare_mode = "GRADED"
     st.compare_ref = "SHOT"
     auto_wipe = st.compare_mode == "WIPE_V"
@@ -279,7 +324,7 @@ def hollywood_steps(st, runtime):
     while ref_shot._S["tex"] is None and time.time() - t0 < 20:
         yield 0.2
     yield 0.6
-    refw = _viewer_pixels(shot("14_wipe_reference"))
+    refw = _viewer_pixels((yield from shot("14_wipe_reference")))
     half = orig.shape[1] // 3
     d_left = float(np.abs(orig[:, :half] - refw[:, :half]).mean())
     d_right = float(np.abs(orig[:, -half:] - refw[:, -half:]).mean())
@@ -348,9 +393,7 @@ def hollywood_steps(st, runtime):
     rows = json.loads(bpy.context.window_manager.colorgd.qc_report or "[]")
     log("delivery_qc", r == {"FINISHED"} and len(rows) >= 6 and "legal" in rows[1][0],
         rows=[(a, b) for a, b, _s in rows[:3]])
-    shot("15_tool_hollywood")
-
-
+    yield from shot("15_tool_hollywood")
 def _wait_job(runtime, key, limit=60):
     t0 = time.time()
     while runtime.jobs().busy(key) and time.time() - t0 < limit:
@@ -465,7 +508,7 @@ def tracking_steps(st, runtime):
         status=bpy.context.window_manager.colorgd.track_status)
     p = grading.item_grade(it, 47)["params"]
     log("tracked_window_follows", abs(p["win1_w"] - 0.2 * last[2]) < 1e-6 and abs(p["win1_rot"] - last[3]) < 1e-6)
-    shot("17b_tracked_turning")
+    yield from shot("17b_tracked_turning")
     # perspective: the rectangle becomes a free shape whose corners follow the plane
     st.track_mode = "PERSPECTIVE"
     with bpy.context.temp_override(**ctx()):
@@ -506,7 +549,7 @@ def secondary_steps(st, runtime):
     e_d = float(np.abs(win[:h // 8, :w // 8] - base[:h // 8, :w // 8]).mean())
     log("window_ellipse", r == {"FINISHED"} and g.win1_enabled and c_d > 0.05 and e_d < 1e-3,
         centre_change=round(c_d, 4), corner_change=round(e_d, 5))
-    shot("16_power_window")
+    yield from shot("16_power_window")
     # drag the centre handle with the mouse
     moved = None
     if bpy.app.use_event_simulate:
@@ -545,7 +588,7 @@ def secondary_steps(st, runtime):
         from colorgd.core.param_layout import window_points
         pts = len(window_points(g.win2_points))
         log("window_free_shape", g.win2_enabled and pts == 4 and not st.window_draw, points=pts)
-    shot("17_free_window")
+    yield from shot("17_free_window")
     with bpy.context.temp_override(**ctx()):
         bpy.ops.colorgd.window_remove(index=2)
     # tracking window 1 forward over the clip
@@ -561,7 +604,11 @@ def secondary_steps(st, runtime):
         frames=len(tr), status=bpy.context.window_manager.colorgd.track_status)
     st.track_mode = "SIMILARITY"
     yield from tracking_steps(st, runtime)
+    # tracking_steps added a clip: the media collection was reallocated, so the old item / grade
+    # references point to freed memory (reading them crashed Blender 4.2) -- fetch them again
     st = bpy.context.scene.colorgd
+    item = st.media[1]
+    g = item.grade
     st.media_index = 1
     yield 0.8
     with bpy.context.temp_override(**ctx()):
@@ -583,7 +630,7 @@ def secondary_steps(st, runtime):
     log("grade_keyframes", r == {"FINISHED"} and len(item.keyframes) == 2 and 0.2 < mid < 0.8
         and abs(synced - grading.item_grade(item, 5)["params"]["exposure"]) < 1e-4,
         keys=[k.frame for k in item.keyframes], exposure_at_10=round(mid, 4), inspector_at_5=round(synced, 4))
-    shot("18_keyframes")
+    yield from shot("18_keyframes")
     with bpy.context.temp_override(**ctx()):
         bpy.ops.colorgd.keyframe_clear()
     g.exposure = 0.0
@@ -602,6 +649,12 @@ def secondary_steps(st, runtime):
     log("detect_cuts", r == {"FINISHED"} and len(shots_) == 3 and len(st.media) == n0 + 3
         and abs(ranges[1][0] - 24) <= 1 and abs(ranges[2][0] - 48) <= 1, ranges=ranges,
         report=bpy.context.window_manager.colorgd.cut_report)
+    # every shot copies the source clip (read before the collection grows, not from freed memory)
+    src_clip = next(m for m in st.media if not m.is_shot and m.filepath == shots_[0].filepath)
+    keys = ("filepath", "kind", "width", "height", "fps_text", "frame_count", "codec", "input_space")
+    log("shots_copy_source", all(getattr(s_, k) == getattr(src_clip, k) for s_ in shots_ for k in keys)
+        and all(s_.grade.saturation == src_clip.grade.saturation for s_ in shots_),
+        names=[s_.shot_name for s_ in shots_])
     # a shot plays / steps only inside its range
     st.media_index = n0 + 1
     yield 0.8
@@ -614,7 +667,7 @@ def secondary_steps(st, runtime):
     log("shot_range_bounds", end_ok and sh.current_frame == sh.range_in, cur=sh.current_frame,
         rng=(sh.range_in, sh.range_out))
     sh.grade.saturation = 0.0
-    shot("19_shot")
+    yield from shot("19_shot")
     # --- lightbox: every clip as a graded tile
     st.lightbox = True
     t0 = time.time()
@@ -631,7 +684,7 @@ def secondary_steps(st, runtime):
     a1, a0 = runtime.thumb_np.get(k_shot), runtime.thumb_np.get(k_src)
     graded = isinstance(a1, np.ndarray) and float(np.std(a1 - a1.mean(axis=2, keepdims=True))) < 0.05
     log("lightbox", len(tiles) >= want and graded and isinstance(a0, np.ndarray), tiles=len(tiles), want=want)
-    shot("20_lightbox")
+    yield from shot("20_lightbox")
     st.lightbox = False
     yield 0.3
     # --- whole-video export with every shot's grade
@@ -709,7 +762,7 @@ def secondary_steps(st, runtime):
     from colorgd.core import color_chart as cc
     err = max(abs(a - b) for a, b in zip(st.chart_corners, [v for c in cc.DEFAULT_CORNERS for v in c]))
     log("chart_detect", rd == {"FINISHED"} and st.chart_mode and err < 0.01, corner_error=round(err, 4))
-    shot("21_chart_grid")
+    yield from shot("21_chart_grid")
     with bpy.context.temp_override(**ctx()):
         r = bpy.ops.colorgd.chart_calibrate()
     rows = json.loads(bpy.context.window_manager.colorgd.chart_report or "[]")
@@ -719,7 +772,7 @@ def secondary_steps(st, runtime):
     log("chart_calibration", r == {"FINISHED"} and cg.calib_enabled and len(nums) >= 2 and nums[1] < nums[0]
         and nums[1] < 2.0, report=rows)
     yield 0.6
-    shot("22_chart_calibrated")
+    yield from shot("22_chart_calibrated")
     # --- NR / skin beautify / gamut compression render on the GPU and change the image
     pre = _after(runtime)
     cg.nr_enabled = True
@@ -730,9 +783,7 @@ def secondary_steps(st, runtime):
     d = float(np.abs(post - pre).mean()) if pre is not None and post is not None else 0.0
     log("nr_beauty_gamut_preview", d > 1e-4 and runtime.engine().mode_label == "GPU", change=round(d, 5))
     cg.nr_enabled = cg.gamut_enabled = cg.beauty_enabled = False
-    shot("23_secondary_done")
-
-
+    yield from shot("23_secondary_done")
 def steps():
     colorgd = _register()
     log("loaded_from", True, path=os.path.dirname(colorgd.__file__))
@@ -750,7 +801,7 @@ def steps():
     ok = runtime.is_studio_window(win()) and workspace.layout_ok(win().screen)
     log("layout_built", ok, areas=[(runtime.area_role(a), a.width, a.height) for a in win().screen.areas])
     log("event_loop_running", len(runtime.event_loops) > 0)
-    shot("01_empty_studio")
+    yield from shot("01_empty_studio")
     with bpy.context.temp_override(**ctx()):
         it = add_media(bpy.context, IMG)
         it2 = add_media(bpy.context, VID)
@@ -759,7 +810,7 @@ def steps():
     log("import_media", len(st.media) == 2, video_frames=it2.frame_count, fps=it2.fps_text, audio=it2.has_audio,
         video_space=it2.input_space, video_assumed=it2.input_assumed)
     yield 1.5
-    shot("02_image_loaded")
+    yield from shot("02_image_loaded")
     eng = runtime.engine()
     mean = -1.0
     if eng.after_tex is not None:
@@ -776,21 +827,21 @@ def steps():
     g.curve_master.points[1].y = 0.97
     yield 1.0
     log("scopes_data", runtime.scope_cache.get("data") is not None)
-    shot("03_graded")
+    yield from shot("03_graded")
     st.compare_mode = "WIPE_V"
     yield 0.6
-    shot("04_wipe")
+    yield from shot("04_wipe")
     st.compare_mode = "GRADED"
     st.media_tab = "PRESETS"
     yield 2.5
-    shot("05_presets")
+    yield from shot("05_presets")
     with bpy.context.temp_override(**ctx()):
         r = bpy.ops.colorgd.preset_apply(preset_id=runtime.presets().search("teal")[0].id if runtime.presets().search("teal") else list(runtime.presets().presets)[0])
     log("preset_apply", r == {"FINISHED"}, preset=st.active_preset)
     st.grading_page = "PRIMARIES"
     st.curve_channel = "hue_sat"
     yield 0.8
-    shot("06_preset_applied")
+    yield from shot("06_preset_applied")
     # stills export (GPU)
     st.export.directory = EXPORT_DIR
     for fmt, bits in (("PNG", "16"), ("JPEG", "8"), ("TIFF", "16"), ("OPEN_EXR", "32")):
@@ -802,7 +853,7 @@ def steps():
     st.media_index = 1
     st.media_tab = "MEDIA"
     yield 1.5
-    shot("07_video")
+    yield from shot("07_video")
     eng = runtime.engine()
     vmean = -1.0
     if eng.after_tex is not None:
@@ -822,7 +873,7 @@ def steps():
     with bpy.context.temp_override(**ctx(), area=area_of("TIMELINE")):
         bpy.ops.colorgd.play_toggle()
     log("playback_advanced", f1 > f0 + 10, frames=(f0, f1))
-    shot("08_video_played")
+    yield from shot("08_video_played")
     g2 = st.media[1].grade
     g2.saturation = 70.0
     g2.grain_enabled = True
@@ -872,7 +923,7 @@ def steps():
     log("project_roundtrip", abs(st.media[1].grade.saturation - 70.0) < 1e-4 and len(st.media) == 2)
     st.media_index = 0
     yield 0.8
-    shot("09_after_project_load")
+    yield from shot("09_after_project_load")
     yield from tool_steps(st, runtime)
     st = bpy.context.scene.colorgd  # the Tool steps undo: older references to scene data are invalid now
     yield from secondary_steps(st, runtime)
@@ -891,7 +942,7 @@ def steps():
         mean, peak = float(a.mean()), float(a.max())
     log("hdr_clip_preview", ih.input_space == "REC2100_PQ" and not ih.input_assumed and 0.03 < mean and peak <= 1.0 + 1e-4,
         space=ih.input_space, bits=ih.bit_depth, mean=mean, peak=peak)
-    shot("10_hdr10_clip")
+    yield from shot("10_hdr10_clip")
     with bpy.context.temp_override(**ctx()):
         bpy.ops.colorgd.toggle_studio()
     yield 1.0

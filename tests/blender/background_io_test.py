@@ -333,13 +333,21 @@ def _():
 @step("render_hook_animation_frames")
 def _():
     scene = bpy.context.scene
-    scene.frame_start, scene.frame_end = 1, 2
+    # several frames: grading during the render used to add / remove datablocks between frames,
+    # which crashed Blender 5.2 on the second frame (depsgraph); now it runs after the render
+    scene.frame_start, scene.frame_end = 1, 4
     scene.render.filepath = os.path.join(OUT, "anim_")
     bpy.ops.render.render(animation=True)
     sfx = scene.colorgd.render_grade_suffix
     files = sorted(f for f in os.listdir(OUT) if f.startswith("anim_"))
     graded = [f for f in files if sfx in f]
-    assert len(graded) == 2, files
+    assert len(graded) == 4, files
+    from colorgd.integration import render_hook
+    assert not render_hook._pending
+    for f in graded:
+        a, _ = read_image(os.path.join(OUT, f.replace(sfx, "")))
+        b, _ = read_image(os.path.join(OUT, f))
+        assert b[..., :3].mean() < a[..., :3].mean() - 0.05, f
     return files
 
 
@@ -473,6 +481,8 @@ def _():
     colorgd.unregister()
     from colorgd.integration import render_hook
     assert render_hook._on_render_write not in bpy.app.handlers.render_write
+    assert render_hook._on_render_end not in bpy.app.handlers.render_complete
+    assert render_hook._on_render_end not in bpy.app.handlers.render_cancel
 
 
 ok = all(v is True or (not isinstance(v, bool) and not k.endswith("_error"))

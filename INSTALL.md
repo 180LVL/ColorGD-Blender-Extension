@@ -1,7 +1,8 @@
 # Installing ColorGD
 
 ## Requirements
-* Blender **4.2 or newer** (tested on 5.1, Windows, OpenGL backend).
+* Blender **4.2 or newer**. Tested on 4.2.23 LTS, 4.3.2, 4.4.3, 4.5.17 LTS, 5.0.1, 5.1.2,
+  5.2.5 LTS and 5.3.1 (Windows 10; OpenGL, and Vulkan on 5.3).
 * **FFmpeg** (optional, needed for video): https://ffmpeg.org/download.html
   — any recent build with `ffmpeg` and `ffprobe`.
 

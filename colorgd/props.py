@@ -22,6 +22,22 @@ from .media.proxy_manager import PREVIEW_QUALITY
 from .presets.categories import CATEGORIES
 
 
+# Enum item lists are built here, not inline in the annotations: with ``from __future__ import
+# annotations`` Blender evaluates the annotation text, and on Python 3.11 (Blender 4.2-4.5) a
+# comprehension there cannot see module names (NameError: cmg).
+_FPS_ITEMS = [(v, v, "") for v in ("23.976", "24", "25", "29.97", "30", "50", "59.94", "60")]
+_RESOLUTION_ITEMS = [
+    ("SOURCE", "Source", "Source resolution"), ("PERCENT", "Percentage", "Percentage of the source"),
+    ("CUSTOM", "Custom", "Any size")] + [(k, v[0], v[3]) for k, v in framing.RESOLUTIONS.items()]
+_MASTERING_ITEMS = [(k, v[0], v[4]) for k, v in hdr_meta.MASTERING_PRESETS.items()] + [
+    ("CUSTOM", "Custom", "Enter the primaries and luminance range of your mastering display"),
+    ("NONE", "Don't Write", "No mastering display metadata")]
+_WORKING_ITEMS = [(k, v[0], v[2]) for k, v in cmg.WORKING_ENCODINGS.items()]
+_VIEWER_ITEMS = [(k, cmg.OUTPUT_SPACES[k].label, cmg.OUTPUT_SPACES[k].description)
+                 for k in ("SRGB", "REC709", "GAMMA22", "DISPLAY_P3")]
+_CURVE_ITEMS = [(k, lab, "") for k, lab, _p, _n, _d in gs.CURVE_DEFS]
+
+
 def _redraw(self=None, context=None):
     from . import runtime
     runtime.request_redraw()
@@ -183,10 +199,8 @@ class ColorGDExportSettings(PropertyGroup):
     crf: IntProperty(name="CRF", default=18, min=0, max=51, description="Lower = better quality. 18 is visually lossless")
     bitrate: FloatProperty(name="Bitrate (Mbit/s)", default=20.0, min=0.5, max=800.0)
     fps_mode: EnumProperty(name="Frame Rate", default="SOURCE", items=(("SOURCE", "Source", ""), ("CUSTOM", "Custom", "")))
-    fps_custom: EnumProperty(name="FPS", default="25", items=[(v, v, "") for v in ("23.976", "24", "25", "29.97", "30", "50", "59.94", "60")])
-    resolution_mode: EnumProperty(name="Resolution", default="SOURCE", items=[
-        ("SOURCE", "Source", "Source resolution"), ("PERCENT", "Percentage", "Percentage of the source"),
-        ("CUSTOM", "Custom", "Any size")] + [(k, v[0], v[3]) for k, v in framing.RESOLUTIONS.items()])
+    fps_custom: EnumProperty(name="FPS", default="25", items=_FPS_ITEMS)
+    resolution_mode: EnumProperty(name="Resolution", default="SOURCE", items=_RESOLUTION_ITEMS)
     resolution_fit: EnumProperty(name="Fit", default="FIT", items=framing.FIT_MODES,
                                  description="How the source fills a delivery size with a different aspect ratio")
     resolution_percent: IntProperty(name="Scale %", default=50, min=5, max=400, subtype="PERCENTAGE")
@@ -205,9 +219,7 @@ class ColorGDExportSettings(PropertyGroup):
     hdr_mastering: EnumProperty(
         name="Mastering Display", default="P3_1000",
         description="SMPTE ST 2086 mastering display colour volume written into HDR10 (PQ) H.265 video",
-        items=[(k, v[0], v[4]) for k, v in hdr_meta.MASTERING_PRESETS.items()] +
-              [("CUSTOM", "Custom", "Enter the primaries and luminance range of your mastering display"),
-               ("NONE", "Don't Write", "No mastering display metadata")])
+        items=_MASTERING_ITEMS)
     hdr_master_primaries: EnumProperty(name="Primaries", default="P3", items=(
         ("P3", "P3-D65", "DCI-P3 primaries, D65 white"), ("BT2020", "Rec.2020", "Rec.2020 primaries, D65 white")))
     hdr_master_max: FloatProperty(name="Max Luminance (nits)", default=1000.0, min=100.0, max=10000.0, precision=0,
@@ -234,10 +246,9 @@ class ColorGDSceneState(PropertyGroup):
     media: CollectionProperty(type=ColorGDMediaItem)
     media_index: IntProperty(name="Active Media", default=0, min=0, update=_media_changed)
     working_space: EnumProperty(name="Grading Space", default="DISPLAY", update=_redraw,
-                                items=[(k, v[0], v[2]) for k, v in cmg.WORKING_ENCODINGS.items()])
+                                items=_WORKING_ITEMS)
     viewer_display: EnumProperty(name="Viewer Display", default="SRGB", update=_redraw,
-                                 items=[(k, cmg.OUTPUT_SPACES[k].label, cmg.OUTPUT_SPACES[k].description)
-                                        for k in ("SRGB", "REC709", "GAMMA22", "DISPLAY_P3")])
+                                 items=_VIEWER_ITEMS)
     compare_mode: EnumProperty(name="Compare", default="GRADED", update=_redraw, items=(
         ("GRADED", "Graded", "Show the graded result"),
         ("ORIGINAL", "Original", "Show the reference (before)"),
@@ -266,7 +277,7 @@ class ColorGDSceneState(PropertyGroup):
         ("HDR", "HDR", "HDR zone wheels"),
         ("MIXER", "Color Mixer", "Per-colour Hue / Saturation / Luminance")))
     curve_channel: EnumProperty(name="Curve", default="master", update=_redraw,
-                                items=[(k, lab, "") for k, lab, _p, _n, _d in gs.CURVE_DEFS])
+                                items=_CURVE_ITEMS)
     scope_mode: EnumProperty(name="Scope", default="WAVEFORM", update=_redraw, items=(
         ("WAVEFORM", "Waveform", "Luma waveform"), ("PARADE", "RGB Parade", "Red / Green / Blue waveforms"),
         ("VECTORSCOPE", "Vectorscope", "Chroma distribution"), ("HISTOGRAM", "Histogram", "RGB + luma histogram")))

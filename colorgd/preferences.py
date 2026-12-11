@@ -12,6 +12,13 @@ from .media import ffmpeg_tools as ff
 from .media.proxy_manager import PREVIEW_QUALITY
 
 
+# Property callbacks and item lists live at module level, not inline in the annotations:
+# with ``from __future__ import annotations`` Blender evaluates the annotation text, and on
+# Python 3.11 (Blender 4.2-4.5) a lambda or comprehension there cannot see module names.
+def _redraw_ui(self, context):
+    runtime.request_redraw()
+
+
 def _gpu_changed(self, context):
     if runtime._engine is not None:
         runtime._engine.use_gpu = self.use_gpu
@@ -41,7 +48,7 @@ class ColorGDPreferences(AddonPreferences):
     use_gpu: BoolProperty(name="GPU Grading", default=True, update=_gpu_changed,
                           description="Grade the preview with GPU shaders. Off = CPU reference engine (slower)")
     preview_quality: EnumProperty(name="Preview Quality", items=PREVIEW_QUALITY, default="BALANCED",
-                                  update=lambda s, c: runtime.request_redraw(),
+                                  update=_redraw_ui,
                                   description="Maximum preview resolution. Exports are always full resolution")
     cache_mb: IntProperty(name="Frame Cache (MB)", default=1024, min=128, max=32768, update=_cache_changed,
                           description="Memory used for decoded preview frames")
@@ -52,11 +59,11 @@ class ColorGDPreferences(AddonPreferences):
     lut_folder: StringProperty(name="LUT Folder", subtype="DIR_PATH", default="",
                                description="Folder with .cube LUTs shown in the LUT library")
     ui_scale: FloatProperty(name="Studio UI Scale", default=1.0, min=0.6, max=2.0,
-                            update=lambda s, c: runtime.request_redraw(),
+                            update=_redraw_ui,
                             description="Extra scale of the custom drawn studio areas (on top of Blender's)")
     drag_sensitivity: FloatProperty(name="Drag Sensitivity", default=1.0, min=0.1, max=5.0,
                                     description="Speed of value fields and colour wheels when dragging")
-    accent: EnumProperty(name="Accent Colour", default="BLUE", update=lambda s, c: runtime.request_redraw(), items=(
+    accent: EnumProperty(name="Accent Colour", default="BLUE", update=_redraw_ui, items=(
         ("BLUE", "Blue", ""), ("TEAL", "Teal", ""), ("ORANGE", "Orange", ""), ("PURPLE", "Purple", ""),
         ("GREEN", "Green", "")))
     autosave: BoolProperty(name="Recovery Autosave", default=True,

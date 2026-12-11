@@ -68,9 +68,32 @@ Details: [INSTALL.md](INSTALL.md). The full guide is the
 
 | | |
 |---|---|
-| Blender | 4.2 or newer (developed and tested on 5.1) |
-| OS / GPU | Tested on Windows 10 with OpenGL (NVIDIA RTX 2070); macOS, Linux, Vulkan and Metal are not tested yet |
+| Blender | 4.2 or newer (every release from 4.2 to 5.3 tested, see below) |
+| OS / GPU | Tested on Windows 10 (NVIDIA RTX 2070) with OpenGL and Vulkan; macOS, Linux and Metal are not tested yet |
 | FFmpeg | Optional, for video (any recent build with `ffmpeg` and `ffprobe`) |
+
+## Tested Blender versions
+
+ColorGD was installed from the release ZIP and fully tested on every Blender
+release from 4.2 to 5.3, and it works on all of them:
+
+| Blender | Result |
+|---|---|
+| 4.2.23 LTS | ✅ works |
+| 4.3.2 | ✅ works |
+| 4.4.3 | ✅ works |
+| 4.5.17 LTS | ✅ works |
+| 5.0.1 | ✅ works |
+| 5.1.2 | ✅ works |
+| 5.2.5 LTS | ✅ works |
+| 5.3.1 | ✅ works (Vulkan, Blender's default GPU backend there) |
+
+On each version: the extension ZIP was validated and installed, then all
+Blender test suites ran from the installed extension and from the source:
+image / video import and export in every format and codec (decoded back and
+compared with the grade), HDR10 / HLG, the render hook, GPU/CPU parity and the
+62-step studio test with simulated mouse and keyboard. Windows 10,
+NVIDIA RTX 2070.
 
 ## How it is built
 
@@ -98,10 +121,10 @@ produce the same pixels.
 
 | Suite | What it covers | Size |
 |---|---|---|
-| `tests/unit` | colour math, grading model, tracking, chart and scene detection, noise reduction, CDL, LUTs, HDR | 239 tests |
+| `tests/unit` | colour math, grading model, tracking, chart and scene detection, noise reduction, CDL, LUTs, HDR | 241 tests |
 | `tests/blender/background_io_test.py` | media I/O, video export with audio in every codec (colour checked), render hook, HDR10 / HLG round trips, delivery sizes | 19 checks |
 | `tests/blender/run_gpu_tests.py` | GPU shader output vs. the numpy reference | 101 cases |
-| `tests/blender/gui_studio_test.py` | the studio driven with simulated mouse / keyboard events, screenshots read back | 61 steps |
+| `tests/blender/gui_studio_test.py` | the studio driven with simulated mouse / keyboard events, screenshots read back | 62 steps |
 
 ```powershell
 python -m pip install -r requirements-dev.txt

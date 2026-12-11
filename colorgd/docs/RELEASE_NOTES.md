@@ -64,6 +64,17 @@ Tested with *Tears of Steel* (Blender Foundation, 12 min, 720p) and the
 * Untagged letterboxed HD files (e.g. 1280×534 scope) were decoded with the
   SD (Rec.601) matrix because only the height was checked; HD is now
   recognised by width or height, as players do.
+* Blender 4.2–4.5 could not enable the extension ("name 'cmg' is not
+  defined"): some property lists were built inside the class annotations,
+  which Python 3.11 cannot evaluate there. They are module constants now, and
+  a unit test keeps it that way.
+* Detect Cuts copied each new shot's settings from a clip reference that the
+  new list entry had already invalidated (garbage values or a crash, seen in
+  Blender 4.2–4.3). The source is now read before the shot is added.
+* Grading render output during an animation render added and removed
+  temporary datablocks between frames, which crashed Blender 5.2 on the
+  second frame. Frames are now noted during the render and graded right after
+  it (on the main thread in the UI).
 
 ## Features
 * **ColorGD Studio** workspace (F10): media library, viewer, inspector,
@@ -132,14 +143,16 @@ Tested with *Tears of Steel* (Blender Foundation, 12 min, 720p) and the
 * Turkish UI translation.
 
 ## Verified on
-* Windows 10, Blender 5.1, OpenGL backend, NVIDIA RTX 2070, FFmpeg (gyan.dev 2026-06 git build).
-* Automated: 239 unit tests (core, no Blender), 19 background Blender tests
+* Windows 10, NVIDIA RTX 2070, FFmpeg (gyan.dev 2026-06 git build), on Blender 4.2.23 LTS, 4.3.2,
+  4.4.3, 4.5.17 LTS, 5.0.1, 5.1.2, 5.2.5 LTS and 5.3.1 (OpenGL; Vulkan on 5.3, its default). Every
+  suite below passed on every version, from the installed release ZIP and from the source.
+* Automated: 241 unit tests (core, no Blender), 19 background Blender tests
   (I/O, video export with audio in every codec — H.264 / H.265 8 + 10 bit, ProRes 422 HQ, ProRes 4444,
   DNxHR, MP4 and MOV — decoded back and compared with the grade, cancel, example project, render hook for stills and animations,
   HDR10/HLG decode accuracy, HDR10 export round trip, HDR10 metadata measured and read back
   with ffprobe, HDR→SDR, 4K DCI fit with bars, 2K Scope fill crop, 8K UHD still),
   101 GPU/CPU parity cases (incl. false colour, printer lights, ASC CDL, power windows, gamut
-  compression, chart calibration, noise reduction, skin beautify), 61-step GUI end-to-end test (simulated
+  compression, chart calibration, noise reduction, skin beautify), 62-step GUI end-to-end test (simulated
   mouse / keyboard events for Space, arrows, tooltips and inspector tabs; Tool tab, Shot Match
   + undo, false colour and guide pixels read back from screenshots, video preview not black,
   reference-shot wipe, printer lights incl. numpad keys, CDL convert / export / import, delivery QC,
@@ -194,5 +207,4 @@ Tested with *Tears of Steel* (Blender Foundation, 12 min, 720p) and the
   simulated by adding noise to real frames.
 * Spatial effects (blur, grain, vignette, sharpen, glow…) cannot be part of an
   exported LUT; they are left out and you are told so.
-* Not tested on macOS / Linux, or with the Vulkan / Metal GPU backends.
-* Blender 4.2+ is required by the manifest; only 5.1 was tested.
+* Not tested on macOS / Linux, or with the Metal GPU backend.
