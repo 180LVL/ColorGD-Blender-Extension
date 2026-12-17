@@ -1,5 +1,43 @@
-# ColorGD 1.0.1 — Release notes
+# ColorGD 1.1.0 — Release notes
 
+## 1.1.0
+
+<!-- edition:full -->
+ColorGD now comes in two editions built from the same code:
+
+* **Full edition** (GitHub releases, `colorgd-1.1.0.zip`): as before — video
+  through the external FFmpeg tools, decoding / export / analysis on
+  background threads, HDR10 / HLG video with HDR10 metadata.
+* **Blender Extensions edition** (extensions.blender.org,
+  `colorgd-1.1.0-store.zip`): no threads and no external programs, as that
+  site requires. Video is read with Blender's own movie reader (HDR video is
+  read on Blender 5.x) and exported by a background Blender process with
+  Blender's movie writer: H.264 (8 bit), H.265 (8 / 10 bit, Blender 4.4 and
+  newer), ProRes 422 HQ and 4444 (Blender 4.5 and newer), with the source audio. SDR video only (Rec.709 tags); HDR grades
+  export as EXR stills. Everything runs on Blender's main thread a few frames
+  at a time, so tracking and cut detection hold the interface while they run.
+
+Also: the manifest lists only the Sequencer tag; the add-on no longer checks
+the Blender version itself (the manifest's minimum does that); text files in
+the ZIPs use LF line endings.
+
+<!-- /edition -->
+<!-- edition:store -->
+First release on extensions.blender.org. This edition reads and writes video
+with Blender's own movie reader and writer — nothing else to install — and
+runs everything on Blender's main thread:
+
+* Video import of the formats Blender opens (HDR10 / HLG as HDR on Blender 5.x).
+* Video export by a background Blender process with Blender's movie writer:
+  H.264 (8 bit), H.265 (8 / 10 bit, Blender 4.4 and newer), ProRes 422 HQ and
+  4444 (Blender 4.5 and newer), with the source audio; SDR, tagged Rec.709.
+  HDR grades export as EXR images.
+* Grading, scopes, power windows and tracking, shots and cut detection,
+  temporal noise reduction, LUTs, CDL, stills, colour chart calibration and the
+  render hook, as in ColorGD's GitHub releases.
+
+<!-- /edition -->
+<!-- edition:full -->
 ## 1.0.1
 
 Compatibility release: ColorGD now works on every Blender from 4.2 to 5.3
@@ -92,11 +130,18 @@ Tested with *Tears of Steel* (Blender Foundation, 12 min, 720p) and the
   second frame. Frames are now noted during the render and graded right after
   it (on the main thread in the UI).
 
+<!-- /edition -->
 ## Features
 * **ColorGD Studio** workspace (F10): media library, viewer, inspector,
   timeline, colour wheels, curves and scopes — built from native Blender areas.
+<!-- edition:full -->
 * **Media**: images (PNG, JPEG, TIFF, BMP, TGA, WebP, EXR, HDR), video via
   FFmpeg (MP4, MOV, MKV, AVI, WebM, MXF, …), Blender renders and images.
+<!-- /edition -->
+<!-- edition:store -->
+* **Media**: images (PNG, JPEG, TIFF, BMP, TGA, WebP, EXR, HDR), video through
+  Blender's movie reader (MP4, MOV, MKV, AVI, WebM, MXF, …), Blender renders.
+<!-- /edition -->
 * **Grading**: white balance, Lift/Gamma/Gain/Offset wheels, Log wheels, HDR
   zones, contrast/pivot/saturation/hue, RGB + 5 hue/lum/sat curves, colour
   mixer, HSL qualifier, 1D/3D `.cube` LUTs, re-orderable node stack with mix.
@@ -158,11 +203,14 @@ Tested with *Tears of Steel* (Blender Foundation, 12 min, 720p) and the
   temporal with camera and per-block object motion compensation), **skin beautify**.
 * Turkish UI translation.
 
+<!-- edition:full -->
 ## Verified on
 * Windows 10, NVIDIA RTX 2070, FFmpeg (gyan.dev 2026-06 git build), on Blender 4.2.23 LTS, 4.3.2,
   4.4.3, 4.5.17 LTS, 5.0.1, 5.1.2, 5.2.5 LTS and 5.3.1 (OpenGL; Vulkan on 5.3, its default). Every
-  suite below passed on every version, from the installed release ZIP and from the source.
-* Automated: 241 unit tests (core, no Blender), 19 background Blender tests
+  suite below passed on every version for both editions, each installed from its release ZIP into a
+  clean Blender profile (the Blender Extensions edition skips the two HDR10 export checks and runs
+  the codec checks for the codecs that Blender version can write, and on 4.x skips the HDR decode check).
+* Automated: 257 unit tests (core, no Blender), 19 background Blender tests
   (I/O, video export with audio in every codec — H.264 / H.265 8 + 10 bit, ProRes 422 HQ, ProRes 4444,
   DNxHR, MP4 and MOV — decoded back and compared with the grade, cancel, example project, render hook for stills and animations,
   HDR10/HLG decode accuracy, HDR10 export round trip, HDR10 metadata measured and read back
@@ -178,16 +226,40 @@ Tested with *Tears of Steel* (Blender Foundation, 12 min, 720p) and the
   temporal NR, temporal NR preview, automatic chart detection, colour chart calibration),
   run both from the source tree and from the installed release ZIP.
 
+<!-- /edition -->
+<!-- edition:store -->
+## Verified on
+* Windows 10, NVIDIA RTX 2070, on Blender 4.2.23 LTS, 4.3.2, 4.4.3, 4.5.17 LTS,
+  5.0.1, 5.1.2, 5.2.5 LTS and 5.3.1 (OpenGL; Vulkan on 5.3, its default),
+  installed from this ZIP into a clean Blender profile.
+* Automated: 257 unit tests (core, no Blender); background Blender tests (image
+  and video I/O, video export with audio in every codec that Blender version
+  writes, decoded back and compared with the grade, cancel, example project,
+  render hook for stills and animations, HDR decode on 5.x, 4K DCI fit with
+  bars, 2K Scope fill crop, 8K UHD still); 101 GPU/CPU parity cases; a 62-step
+  GUI end-to-end test with simulated mouse / keyboard events (playback, power
+  windows and tracking, shots and cut detection, lightbox, whole-video export
+  with shot grades and temporal NR, chart calibration).
+
+<!-- /edition -->
 ## Known limitations
+<!-- edition:full -->
 * HDR10 metadata is written for H.265 only (not ProRes); measured MaxCLL
   doubles the export time. HLG is decoded as scene light without a display OOTF. The viewer shows the SDR rendition
   (Blender's UI is SDR).
+<!-- /edition -->
+<!-- edition:store -->
+* The viewer shows the SDR rendition of HDR clips (Blender's UI is SDR); HLG
+  is decoded as scene light without a display OOTF.
+<!-- /edition -->
 * No grading inside Blender's compositor node tree (no LUT node); render
   integration writes graded copies of saved frames instead.
+<!-- edition:full -->
 * Video playback speed depends on FFmpeg decode speed: 1080p60 and 4K30 play
   at full rate on the test machine (Balanced quality); on slower machines
   lower Preview Quality. Very large clips (e.g. 8K) are previewed at reduced
   resolution; export always uses full resolution.
+<!-- /edition -->
 * Shot Match matches tonal / colour distributions at one frame per shot; it
   cannot know scene content (a red wall vs. a red cast), so shots with
   different content get a conservative approximation.
@@ -224,3 +296,25 @@ Tested with *Tears of Steel* (Blender Foundation, 12 min, 720p) and the
 * Spatial effects (blur, grain, vignette, sharpen, glow…) cannot be part of an
   exported LUT; they are left out and you are told so.
 * Not tested on macOS / Linux, or with the Metal GPU backend.
+<!-- edition:full -->
+* Blender Extensions edition: SDR video export only (Rec.709 tags, also for
+  sRGB / Gamma 2.2 output), no DNxHR, no output frame rate other than the
+  source's, no 10-bit H.264, no HDR10 metadata; HDR video is decoded as HDR on
+  Blender 5.x only; Blender 4.2 / 4.3 write H.264 only (about one 8-bit code
+  value darker than the grade: their movie writer), 4.4 adds H.265, 4.5 ProRes. Decoding, grading and export share Blender's main thread,
+  so playback of large video is slower than in the full edition, and
+  tracking / cut detection hold the interface until they finish. Video export
+  starts a background Blender process and keeps up to six graded frames in a
+  temporary folder.
+<!-- /edition -->
+<!-- edition:store -->
+* SDR video export only (Rec.709 tags, also for sRGB / Gamma 2.2 output), at
+  the source frame rate, no DNxHR, no 10-bit H.264, no HDR10 / HLG video
+  (export HDR grades as EXR). HDR video is decoded as HDR on Blender 5.x only.
+  Blender 4.2 / 4.3 write H.264 only, about one 8-bit code value darker than
+  the grade (their movie writer); 4.4 adds H.265, 4.5 ProRes.
+* Decoding, grading and export share Blender's main thread: very large clips
+  play less smoothly, and tracking / cut detection hold the interface until
+  they finish. Video export starts a background Blender process and keeps up
+  to six graded frames in a temporary folder.
+<!-- /edition -->

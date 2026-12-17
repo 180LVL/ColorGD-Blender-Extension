@@ -23,7 +23,7 @@ from typing import Optional, Tuple
 import numpy as np
 
 from ..utils.logging import get_logger
-from .ffmpeg_tools import FrameReader, VideoInfo
+from .video_io import FrameReader, VideoInfo
 from .frame_cache import FrameCache
 
 log = get_logger(__name__)

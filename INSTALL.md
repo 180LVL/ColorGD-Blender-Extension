@@ -3,15 +3,18 @@
 ## Requirements
 * Blender **4.2 or newer**. Tested on 4.2.23 LTS, 4.3.2, 4.4.3, 4.5.17 LTS, 5.0.1, 5.1.2,
   5.2.5 LTS and 5.3.1 (Windows 10; OpenGL, and Vulkan on 5.3).
-* **FFmpeg** (optional, needed for video): https://ffmpeg.org/download.html
-  — any recent build with `ffmpeg` and `ffprobe`.
+* Full edition only: **FFmpeg** (optional, needed for video): https://ffmpeg.org/download.html
+  — any recent build with `ffmpeg` and `ffprobe`. The Blender Extensions edition uses
+  Blender's built-in FFmpeg and needs nothing else (see the README, *Two editions*).
 
 ## Install
 1. Open Blender → *Edit → Preferences → Get Extensions*.
-2. Top-right ▾ menu → **Install from Disk…** → choose `colorgd-1.0.1.zip`.
-3. ColorGD is enabled automatically (it is a Blender extension).
+2. Blender Extensions edition: search "ColorGD" there and click **Install**.
+   Full edition: top-right ▾ menu → **Install from Disk…** → choose `colorgd-1.1.0.zip`.
+3. ColorGD is enabled automatically (it is a Blender extension). Both editions
+   use the same id, so install one or the other.
 
-## FFmpeg
+## FFmpeg (full edition)
 ColorGD looks for FFmpeg in: the folder set in *Preferences → Add-ons →
 ColorGD → Paths → FFmpeg Folder*, then `PATH`, then common locations
 (`C:\ffmpeg\bin`, `/usr/bin`, `/opt/homebrew/bin`, …). *System* tab shows

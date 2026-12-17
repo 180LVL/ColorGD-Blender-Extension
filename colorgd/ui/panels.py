@@ -11,7 +11,7 @@ from .. import runtime
 from ..core import adjustment_stack as stk
 from ..core import grade_schema as gs
 from ..core.color_management import INPUT_SPACES, ocio_available
-from ..media import ffmpeg_tools as ff
+from ..media import video_io as ff
 from ..utils.file_utils import human_size
 
 
@@ -659,7 +659,7 @@ class COLORGD_PT_export(_Base, Panel):
         box = lay.box()
         box.label(text="Video", icon="FILE_MOVIE")
         if not ff.available():
-            box.label(text="FFmpeg not found - set it in Preferences", icon="ERROR")
+            box.label(text="Video export is not available - see Preferences", icon="ERROR")
         row = box.row(align=True)
         row.prop(s, "video_container", text="")
         row.prop(s, "video_codec", text="")

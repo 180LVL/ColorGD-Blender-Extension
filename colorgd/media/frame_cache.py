@@ -1,11 +1,12 @@
 """Thread-safe LRU cache for decoded frames with a memory budget."""
 from __future__ import annotations
 
-import threading
 from collections import OrderedDict
 from typing import Hashable, Optional
 
 import numpy as np
+
+from ..utils.concurrency import Lock
 
 
 class FrameCache:
@@ -13,7 +14,7 @@ class FrameCache:
         self.budget = int(budget_mb) * 1024 * 1024
         self._data: "OrderedDict[Hashable, np.ndarray]" = OrderedDict()
         self._bytes = 0
-        self._lock = threading.Lock()
+        self._lock = Lock()
 
     def set_budget(self, budget_mb: int) -> None:
         with self._lock:

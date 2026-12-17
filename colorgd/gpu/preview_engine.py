@@ -111,7 +111,7 @@ class GPUGradingEngine:
             return False
         try:
             from .grading_shader import build_unpack_shader
-            from ..media.ffmpeg_tools import PACK_ALPHA
+            from ..media.video_io import PACK_ALPHA
             self._unpack = build_unpack_shader()
             v = np.arange(256, dtype=np.uint8)
             test = np.empty((3, 256, 4), np.uint8)
@@ -336,7 +336,7 @@ class PreviewEngine:
                     self.before_tex = self.gpu.render(self.src_tex, pk_before, frame, "before")
                     self.before_key = key_b
             return self.after_tex, (self.before_tex if pk_before is not None else None)
-        # ---- CPU fallback: graded on a worker thread, uploaded on the main thread
+        # ---- CPU fallback: graded as a background job (utils.jobs), uploaded on the main thread
         self.mode_label = "CPU"
         for role, pk in (("after", pk_after), ("before", pk_before)):
             if pk is None:

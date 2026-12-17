@@ -19,7 +19,7 @@ THUMB_SIDE = 200
 
 
 # ---------------------------------------------------------------------------
-# thumbnails (rendered with the real pipeline on a worker thread)
+# thumbnails (rendered with the real pipeline as background jobs)
 # ---------------------------------------------------------------------------
 def _tex(key):
     t = runtime.thumb_tex.get(key)
@@ -91,7 +91,7 @@ def _media_thumb(item):
         info, first, ispace = src.info, runtime.frame_bounds(item)[0], item.input_space
 
         def grab():
-            from ..media import ffmpeg_tools as ff
+            from ..media import video_io as ff
             from ..utils.imageops import to_float
             a = ff.grab_frame(info, first, tw, th, high_precision=False)
             if a is None:

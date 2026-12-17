@@ -14,7 +14,7 @@ from bpy_extras.io_utils import ExportHelper
 from .. import grading, runtime
 from ..core import color_pipeline as cpu
 from ..core.lut_engine import identity_lattice, write_cube
-from ..media import ffmpeg_tools as ff
+from ..media import video_io as ff
 from ..media.export_manager import VideoExportJob, export_image
 from ..media.image_io import IMAGE_FORMATS
 from ..utils.file_utils import safe_filename, unique_path
@@ -206,7 +206,10 @@ class COLORGD_OT_export_video(Operator):
         codec = s.video_codec
         label, enc, containers, fmts, _extra = ff.VIDEO_CODECS[codec]
         if enc not in ff.encoders():
-            self.report({"ERROR"}, "Your ffmpeg build has no '%s' encoder (needed for %s)" % (enc, label))
+            if ff.BACKEND == "BLENDER":
+                self.report({"ERROR"}, "This Blender cannot write %s video (H.265 needs Blender 4.4, ProRes 4.5)" % label)
+            else:
+                self.report({"ERROR"}, "No '%s' video encoder found (needed for %s)" % (enc, label))
             return {"CANCELLED"}
         container = s.video_container if s.video_container in containers else containers[0]
         if container != s.video_container:
@@ -226,8 +229,12 @@ class COLORGD_OT_export_video(Operator):
         out_space = grading.export_output_space(s, "VIDEO", input_space=item.input_space)
         tags = ff.color_tags(out_space)
         if tags is None:
-            self.report({"ERROR"}, "Video cannot carry the %s output space - choose an SDR/HDR video space or export EXR"
-                        % out_space)
+            if ff.BACKEND == "BLENDER":
+                self.report({"ERROR"}, "This edition writes SDR video (sRGB, Rec.709, Gamma 2.2); %s video needs "
+                                       "the full edition from GitHub - or export EXR" % out_space)
+            else:
+                self.report({"ERROR"}, "Video cannot carry the %s output space - choose an SDR/HDR video space or "
+                                       "export EXR" % out_space)
             return {"CANCELLED"}
         hdr = out_space in ("REC2100_PQ", "REC2100_HLG")
         bits = int(s.video_bits)

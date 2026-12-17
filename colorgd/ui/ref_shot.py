@@ -1,7 +1,7 @@
 """Reference-shot compare: the Shot Match reference clip, graded with its own
 grade, as the 'before' image of the viewer's wipe / split / original modes.
 
-The reference frame is fetched once (main thread), graded on a worker thread by
+The reference frame is fetched once (main thread), graded by a background job with
 the shared CPU pipeline and uploaded as a texture on the main thread.
 """
 from __future__ import annotations

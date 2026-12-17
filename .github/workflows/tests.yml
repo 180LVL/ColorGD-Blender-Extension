@@ -43,7 +43,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Byte-compile the add-on
-        run: python -m compileall -q colorgd
+        run: python -m compileall -q colorgd store_edition
       - name: Build
         run: python tools/build_release.py
       - uses: actions/upload-artifact@v5

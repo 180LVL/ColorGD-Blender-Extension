@@ -12,7 +12,7 @@ def is_image(path: str) -> bool:
 
 
 def is_video(path: str) -> bool:
-    from ..media.ffmpeg_tools import VIDEO_EXTENSIONS
+    from ..media.video_io import VIDEO_EXTENSIONS
     return path.lower().endswith(VIDEO_EXTENSIONS)
 
 

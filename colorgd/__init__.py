@@ -10,7 +10,7 @@ Blender (used by the test-suite); everything touching ``bpy`` is imported in
 bl_info = {
     "name": "ColorGD - Professional Color Grading Studio",
     "author": "ColorGD",
-    "version": (1, 0, 1),
+    "version": (1, 1, 0),
     "blender": (4, 2, 0),
     "location": "F10 / F3 'ColorGD Studio' / Top bar menus in the studio",
     "description": "Colour grading studio for images, videos and Blender renders",
@@ -46,11 +46,6 @@ def register():
     import bpy
     from bpy.app.handlers import persistent
 
-    from .utils import compatibility
-    msg = compatibility.version_message()
-    if msg:
-        raise RuntimeError(msg)
-
     from . import i18n, preferences, props, runtime
     from .integration import file_handler, keymap, render_hook
     from .operators import classes as op_classes
@@ -78,10 +73,9 @@ def register():
     except Exception:  # noqa: BLE001 - logging to file is optional
         pass
     if prefs is not None:
-        from .media import ffmpeg_tools as ff
+        from .media import video_io as ff
         from .media.frame_cache import GLOBAL_CACHE
-        if prefs.ffmpeg_dir:
-            ff.set_custom_dir(bpy.path.abspath(prefs.ffmpeg_dir))
+        ff.apply_prefs(prefs)
         GLOBAL_CACHE.set_budget(prefs.cache_mb)
     runtime.addon_enabled = True
     runtime.start_timers()

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import os
-import threading
 import uuid
 
 import bpy
@@ -20,11 +19,12 @@ from ..core import tracker as tk
 from ..core.color_pipeline import render
 from ..core.param_layout import neutral_grade, window_points
 from ..props import dict_to_grade, grade_to_dict
+from ..utils.concurrency import Event
 from .common import frame_array, has_item, undo_push
 
 TRACK_SIDE = 640
 DETECT_SIDE = 160
-_track_cancel = threading.Event()
+_track_cancel = Event()
 
 
 def _video_item(context):
@@ -233,7 +233,7 @@ class COLORGD_OT_window_track(Operator):
         _track_cancel.clear()
 
         def frames():
-            from ..media import ffmpeg_tools as ff
+            from ..media import video_io as ff
             a, b = (first, f) if backward else (f, last)
             rd = ff.FrameReader(info, a, w, h, high_precision=False)
             try:
@@ -482,7 +482,7 @@ grade (Export: Whole Video with Shot Grades)"""
                 return exc
 
         def scan():
-            from ..media import ffmpeg_tools as ff
+            from ..media import video_io as ff
             rd = ff.FrameReader(info, 0, w, h, high_precision=False)
             sigs = []
             try:

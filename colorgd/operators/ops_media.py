@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import os
-import subprocess
-import sys
 
 import bpy
 from bpy.props import CollectionProperty, EnumProperty, IntProperty, StringProperty
@@ -11,7 +9,7 @@ from bpy.types import Operator, OperatorFileListElement
 from bpy_extras.io_utils import ImportHelper
 
 from .. import runtime
-from ..media import ffmpeg_tools as ff
+from ..media import video_io as ff
 from ..media.render_source import save_blender_image, save_render_result
 from ..utils.validation import IMAGE_EXTENSIONS
 from .common import add_media, fill_meta, studio_poll
@@ -192,17 +190,9 @@ class COLORGD_OT_media_reveal(Operator):
 
 
 def open_folder(folder: str, select: str = "") -> None:
-    if not os.path.isdir(folder):
-        return
-    if sys.platform == "win32":
-        if select and os.path.exists(select):
-            subprocess.Popen(["explorer", "/select,", os.path.normpath(select)])
-        else:
-            os.startfile(folder)  # noqa: S606
-    elif sys.platform == "darwin":
-        subprocess.Popen(["open", folder])
-    else:
-        subprocess.Popen(["xdg-open", folder])
+    """Open ``folder`` in the system file browser (through Blender, no other program)."""
+    if os.path.isdir(folder):
+        bpy.ops.wm.path_open(filepath=folder)
 
 
 RENDER_MODES = (

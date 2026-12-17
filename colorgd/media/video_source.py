@@ -1,4 +1,4 @@
-"""Video source backed by ffprobe/ffmpeg (streaming, never fully loaded)."""
+"""Video source (streaming, never fully loaded); decoding through :mod:`.video_io`."""
 from __future__ import annotations
 
 import os
@@ -7,7 +7,7 @@ from typing import Optional
 import numpy as np
 
 from ..utils.imageops import fit_size
-from . import ffmpeg_tools as ff
+from . import video_io as ff
 from .frame_cache import GLOBAL_CACHE
 from .frame_provider import FrameProvider
 from .media_source import MediaSource
@@ -81,3 +81,6 @@ class VideoSource(MediaSource):
         if self.provider is not None:
             self.provider.shutdown()
             self.provider = None
+        release = getattr(ff, "release", None)   # decoder resources (Blender Extensions edition)
+        if release is not None:
+            release(self.path)

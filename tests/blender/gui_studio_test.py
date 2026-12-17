@@ -407,14 +407,25 @@ def _after(runtime):
     return texture_to_np(eng.after_tex)[..., :3].copy() if eng.after_tex is not None else None
 
 
+def _ffmpeg():
+    """The ffmpeg tool, used here only to make test clips (the Blender Extensions edition never uses it)."""
+    try:
+        from colorgd.media import ffmpeg_tools as ft
+        if ft.ffmpeg_path():
+            return ft.ffmpeg_path()
+    except ImportError:
+        pass
+    import shutil
+    return shutil.which("ffmpeg")
+
+
 def _make_cut_clip():
     """Three different shots (24 frames each) in one file."""
     import subprocess
-    from colorgd.media import ffmpeg_tools as ff
     path = os.path.join(EXPORT_DIR, "colorgd_cuts.mp4")
     if os.path.exists(path):
         return path
-    cmd = [ff.ffmpeg_path(), "-y", "-v", "error",
+    cmd = [_ffmpeg(), "-y", "-v", "error",
            "-f", "lavfi", "-i", "testsrc2=size=480x270:rate=24:duration=1",
            "-f", "lavfi", "-i", "mandelbrot=size=480x270:rate=24",
            "-f", "lavfi", "-i", "smptehdbars=size=480x270:rate=24:duration=1",
@@ -428,7 +439,6 @@ def _make_transition_clip():
     """Shot A (2.25 s), dissolve (0.5 s) to shot B, fade through black (0.6 s) to shot C, wipe (0.5 s,
     left to right) to shot D; 24 fps, 216 frames."""
     import subprocess
-    from colorgd.media import ffmpeg_tools as ff
     path = os.path.join(EXPORT_DIR, "colorgd_transitions_wipe.mp4")
     if os.path.exists(path):
         return path
@@ -437,7 +447,7 @@ def _make_transition_clip():
           "[a][b]xfade=transition=fade:duration=0.5:offset=2[ab];"
           "[ab][c]xfade=transition=fadeblack:duration=0.6:offset=4.6[abc];"
           "[abc][d]xfade=transition=wipeleft:duration=0.5:offset=6.5,format=yuv420p")
-    cmd = [ff.ffmpeg_path(), "-y", "-v", "error",
+    cmd = [_ffmpeg(), "-y", "-v", "error",
            "-f", "lavfi", "-i", "testsrc2=size=480x270:rate=24",
            "-f", "lavfi", "-i", "mandelbrot=size=480x270:rate=24",
            "-f", "lavfi", "-i", "smptehdbars=size=480x270:rate=24",
@@ -469,13 +479,12 @@ def _make_chart_image():
 def _make_turning_clip():
     """The test still, turning 0.6 degrees and zooming in 0.4 % per frame (48 frames, 24 fps)."""
     import subprocess
-    from colorgd.media import ffmpeg_tools as ff
     path = os.path.join(EXPORT_DIR, "colorgd_turning.mp4")
     if os.path.exists(path):
         return path
     vf = ("scale=1280:720,rotate=a='0.6*PI/180*n':c=black,"
           "zoompan=z='1+0.004*on':d=1:x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':s=960x540:fps=24,format=yuv420p")
-    cmd = [ff.ffmpeg_path(), "-y", "-v", "error", "-loop", "1", "-framerate", "24", "-i", IMG, "-frames:v", "48",
+    cmd = [_ffmpeg(), "-y", "-v", "error", "-loop", "1", "-framerate", "24", "-i", IMG, "-frames:v", "48",
            "-vf", vf, "-c:v", "libx264", "-crf", "16", path]
     subprocess.run(cmd, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return path
@@ -704,7 +713,7 @@ def secondary_steps(st, runtime):
     out = st.export_history[-1].path if len(st.export_history) else ""
     sat_ok = None
     if out and os.path.exists(out):
-        from colorgd.media import ffmpeg_tools as ff
+        from colorgd.media import video_io as ff
         info = ff.probe(out)
         f30 = ff.grab_frame(info, 30, 160, 90)   # shot 2: desaturated
         f10 = ff.grab_frame(info, 10, 160, 90)   # shot 1: untouched
@@ -890,7 +899,7 @@ def steps():
     ok = status.startswith("Finished") and os.path.isfile(vpath)
     info = {}
     if ok:
-        from colorgd.media import ffmpeg_tools as ff
+        from colorgd.media import video_io as ff
         vi = ff.probe(vpath)
         info = dict(frames=vi.frame_count, w=vi.width, h=vi.height, audio=vi.has_audio, codec=vi.codec)
         ok = ok and vi.frame_count == 50 and vi.has_audio
@@ -940,8 +949,14 @@ def steps():
         from colorgd.gpu.texture_manager import texture_to_np
         a = texture_to_np(eng.after_tex)[..., :3]
         mean, peak = float(a.mean()), float(a.max())
-    log("hdr_clip_preview", ih.input_space == "REC2100_PQ" and not ih.input_assumed and 0.03 < mean and peak <= 1.0 + 1e-4,
-        space=ih.input_space, bits=ih.bit_depth, mean=mean, peak=peak)
+    from colorgd.edition import STORE
+    if STORE and bpy.app.version < (5, 0, 0):
+        # Blender 4.x reads HDR video as 8-bit SDR: the clip must still open and show
+        log("hdr_clip_preview", 0.03 < mean and peak <= 1.0 + 1e-4, space=ih.input_space, bits=ih.bit_depth,
+            mean=mean, peak=peak, note="Blender 4.x: HDR read as SDR (Blender Extensions edition)")
+    else:
+        log("hdr_clip_preview", ih.input_space == "REC2100_PQ" and not ih.input_assumed and 0.03 < mean
+            and peak <= 1.0 + 1e-4, space=ih.input_space, bits=ih.bit_depth, mean=mean, peak=peak)
     yield from shot("10_hdr10_clip")
     with bpy.context.temp_override(**ctx()):
         bpy.ops.colorgd.toggle_studio()

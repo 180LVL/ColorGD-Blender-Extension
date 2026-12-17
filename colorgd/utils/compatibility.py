@@ -1,27 +1,8 @@
-"""Blender version checks and small API compatibility shims."""
+"""Small Blender API compatibility shims.
+
+(The minimum Blender version is enforced by ``blender_version_min`` in the
+extension manifest.)"""
 from __future__ import annotations
-
-MIN_BLENDER = (4, 2, 0)
-TESTED_BLENDER = (5, 1, 2)
-
-
-def blender_version():
-    try:
-        import bpy
-        return tuple(bpy.app.version)
-    except Exception:
-        return (0, 0, 0)
-
-
-def is_supported() -> bool:
-    return blender_version() >= MIN_BLENDER
-
-
-def version_message() -> str:
-    v = blender_version()
-    if v < MIN_BLENDER:
-        return "ColorGD requires Blender %d.%d or newer (running %d.%d)." % (MIN_BLENDER[0], MIN_BLENDER[1], v[0], v[1])
-    return ""
 
 
 def gpu_available() -> bool:

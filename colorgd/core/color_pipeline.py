@@ -590,18 +590,16 @@ def _strips(h: int, threads: int):
 def render(src: np.ndarray, pk: PackedGrade, frame: int = 0, threads: int = 0) -> np.ndarray:
     """Full CPU render. ``src`` is (H, W, 3|4) bottom-up; returns (H, W, 3) float32.
 
-    Per-pixel passes run in horizontal strips on a thread pool (numpy releases
-    the GIL), which does not change the result.
+    Per-pixel passes run in horizontal strips, in parallel where the edition
+    has threads (``utils.concurrency``); this does not change the result.
     """
+    from ..utils.concurrency import THREADED, parallel_map, worker_count
     h = src.shape[0]
     if threads <= 0:
-        import os
-        threads = min(8, os.cpu_count() or 1)
+        threads = worker_count() if THREADED else 1
     strips = _strips(h, threads)
     if len(strips) > 1:
-        from concurrent.futures import ThreadPoolExecutor
-        with ThreadPoolExecutor(len(strips)) as ex:
-            parts = list(ex.map(lambda s: pass_a(src[s[0]:s[1]], pk), strips))
+        parts = parallel_map(lambda s: pass_a(src[s[0]:s[1]], pk), strips)
         a = np.concatenate([p[0] for p in parts], axis=0)
         matte = np.concatenate([p[1] for p in parts], axis=0)
     else:
@@ -612,9 +610,7 @@ def render(src: np.ndarray, pk: PackedGrade, frame: int = 0, threads: int = 0) -
         small = blur_small(matte[..., None], plan)
         matte = upsample(small, plan.factor, mw, mh)[..., 0]
     if len(strips) > 1:
-        from concurrent.futures import ThreadPoolExecutor
-        with ThreadPoolExecutor(len(strips)) as ex:
-            b = np.concatenate(list(ex.map(lambda s: pass_b(a[s[0]:s[1]], matte[s[0]:s[1]], pk, s[0]), strips)), axis=0)
+        b = np.concatenate(parallel_map(lambda s: pass_b(a[s[0]:s[1]], matte[s[0]:s[1]], pk, s[0]), strips), axis=0)
     else:
         b = pass_b(a, matte, pk)
     return pass_c(b, pk, frame)

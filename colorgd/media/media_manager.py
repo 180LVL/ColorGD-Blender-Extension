@@ -75,6 +75,9 @@ class MediaManager:
         dirty = False
         for s in self._sources.values():
             p = getattr(s, "provider", None)
+            pump = getattr(p, "pump", None)
+            if pump is not None:   # main-thread decoding (Blender Extensions edition)
+                pump()
             if p is not None and p.dirty:
                 p.dirty = False
                 dirty = True

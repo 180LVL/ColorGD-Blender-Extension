@@ -404,8 +404,8 @@ def _schedule_scopes(st, item, arr, pk_after, grade, frame, key):
 
 
 def process_scope_request() -> None:
-    """Called by the runtime timer: downscale on a worker, grade the small frame
-    (GPU, main thread, outside drawing) and compute the scopes on a worker."""
+    """Called by the runtime timer: downscale as a job, grade the small frame
+    (GPU, main thread, outside drawing) and compute the scopes as a job."""
     sc = runtime.scope_cache
     req = sc.pop("request", None)
     if req is None:

@@ -1,6 +1,6 @@
 """Temporal noise reduction for the viewer (paused frames).
 
-The neighbouring frames are decoded on a worker thread with their own decoder
+The neighbouring frames are decoded by a background job with their own decoder
 (the playback cache is left alone), the current frame is denoised and kept in a
 small cache. While playing, the viewer shows frames without temporal NR (there
 is no time to decode the neighbours of every frame); export always applies it."""
@@ -33,7 +33,7 @@ def get(item, src, frame: int, w: int, h: int, settings) -> Tuple[Optional[np.nd
     info = src.info
 
     def work():
-        from .ffmpeg_tools import FrameReader
+        from .video_io import FrameReader
         rd = FrameReader(info, lo, w, h, high_precision=info.bit_depth > 8, raw=True)
         frames = []
         try:

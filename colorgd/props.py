@@ -17,7 +17,7 @@ from .core import framing
 from .core import hdr_metadata as hdr_meta
 from .core import grade_schema as gs
 from .core.auto_grade import AUTO_MODES
-from .media.ffmpeg_tools import VIDEO_CODECS
+from .media.video_io import VIDEO_CODECS
 from .media.proxy_manager import PREVIEW_QUALITY
 from .presets.categories import CATEGORIES
 

@@ -28,6 +28,7 @@ ColorGD makes a few promises to its users; every change has to keep them:
 | `tests/unit/` | pytest suite for `core` (no Blender needed). |
 | `tests/blender/` | Background I/O, GPU/CPU parity and GUI end-to-end tests run inside Blender. |
 | `tools/` | Release builder and example generators. |
+| `store_edition/colorgd/` | Modules the Blender Extensions edition swaps in (same paths as in `colorgd/`): Blender's own video I/O, main-thread jobs, playback and export. No threads, no external programs. |
 
 Anything that can be written without `bpy` belongs in `core/` with a unit test.
 
@@ -37,7 +38,7 @@ Anything that can be written without `bpy` belongs in `core/` with a unit test.
 2. Link or copy the `colorgd` folder into Blender's extensions folder, or
    build the ZIP (`python tools/build_release.py`) and install it from disk.
 3. For the unit tests: `python -m pip install -r requirements-dev.txt`.
-4. FFmpeg on `PATH` (or set in the add-on preferences) for video features.
+4. FFmpeg on `PATH` (or set in the add-on preferences) for video features of the full edition.
 
 ## Tests
 
@@ -53,6 +54,20 @@ python -m pytest tests/unit -q
 ```powershell
 & "C:\Program Files\Blender Foundation\Blender 5.1\blender.exe" --factory-startup --enable-event-simulate --python tests/blender/gui_studio_test.py
 ```
+
+## Two editions
+
+`tools/build_release.py` builds the full edition from `colorgd/` and the
+Blender Extensions edition from `colorgd/` with every file of
+`store_edition/colorgd/` swapped in (and `media/ffmpeg_tools.py` left out).
+Code outside those modules must not import `threading`, `queue` or
+`concurrent` itself — use `utils/concurrency.py` (`Lock`, `Event`,
+`parallel_map`) and the video API of `media/video_io.py`, which both editions
+provide. A swapped-in module must keep the public names of the module it
+replaces (`tests/unit/test_editions.py` checks this). To run the background
+test on the Blender Extensions edition, unpack `dist/colorgd-<version>-store.zip`
+into `<folder>/colorgd` and set `COLORGD_PKG_ROOT=<folder>`; for the GUI test,
+install that ZIP and set `COLORGD_INSTALLED=1`.
 
 The GPU parity and GUI tests open a Blender window and close it themselves.
 Set `COLORGD_INSTALLED=1` to run the GUI test against the installed

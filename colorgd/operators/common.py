@@ -104,7 +104,7 @@ def frame_array(item, max_side: int = 640, frame: Optional[int] = None) -> Optio
         return None
     idx = item.current_frame if frame is None else frame
     if item.kind == "VIDEO":
-        from ..media import ffmpeg_tools as ff
+        from ..media import video_io as ff
         w, h = src.size_for(max_side)
         arr = src.preview_frame(idx, max_side) if src.frame_ready(idx, max_side) else None
         if arr is None:

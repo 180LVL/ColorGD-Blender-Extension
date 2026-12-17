@@ -1,7 +1,7 @@
 """Runtime (non-saved) state and services: engines, media, jobs, timers, redraw.
 
 Everything created here is released in :func:`shutdown`, which runs when the
-add-on is disabled or Blender quits, so no GPU textures, threads, ffmpeg
+add-on is disabled or Blender quits, so no GPU textures, background jobs, child
 processes or timers are leaked.
 """
 from __future__ import annotations
@@ -263,7 +263,7 @@ def start_playback():
     side = max_side(prefs.preview_quality if prefs else "BALANCED")
     w, h = src.size_for(side)
     # the clock starts once the next frame is decoded (or after a short wait), so
-    # the first frames are not skipped while ffmpeg starts up
+    # the first frames are not skipped while the decoder starts up
     playback.update(playing=True, t0=time.perf_counter(), f0=item.current_frame, frame=item.current_frame,
                     uid=item.uid, waiting=True, side=side)
     src.provider.play(item.current_frame, w, h)

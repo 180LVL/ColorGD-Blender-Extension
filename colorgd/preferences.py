@@ -8,7 +8,7 @@ from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, St
 from bpy.types import AddonPreferences, Operator
 
 from . import runtime
-from .media import ffmpeg_tools as ff
+from .media import video_io as ff
 from .media.proxy_manager import PREVIEW_QUALITY
 
 
@@ -31,10 +31,6 @@ def _cache_changed(self, context):
     GLOBAL_CACHE.set_budget(self.cache_mb)
 
 
-def _ffmpeg_changed(self, context):
-    ff.set_custom_dir(bpy.path.abspath(self.ffmpeg_dir) if self.ffmpeg_dir else "")
-
-
 def _presets_changed(self, context):
     runtime.reload_presets()
     runtime.request_redraw()
@@ -52,8 +48,6 @@ class ColorGDPreferences(AddonPreferences):
                                   description="Maximum preview resolution. Exports are always full resolution")
     cache_mb: IntProperty(name="Frame Cache (MB)", default=1024, min=128, max=32768, update=_cache_changed,
                           description="Memory used for decoded preview frames")
-    ffmpeg_dir: StringProperty(name="FFmpeg Folder", subtype="DIR_PATH", default="", update=_ffmpeg_changed,
-                               description="Folder containing ffmpeg and ffprobe (empty = search PATH)")
     preset_folder: StringProperty(name="Preset Folder", subtype="DIR_PATH", default="", update=_presets_changed,
                                   description="Folder for custom presets (empty = add-on user folder)")
     lut_folder: StringProperty(name="LUT Folder", subtype="DIR_PATH", default="",
@@ -83,17 +77,7 @@ class ColorGDPreferences(AddonPreferences):
             lay.operator("colorgd.toggle_studio", text="Open ColorGD Studio", icon="COLOR")
         elif self.tab == "PATHS":
             col = lay.column()
-            col.prop(self, "ffmpeg_dir")
-            ok = ff.available()
-            box = col.box()
-            if ok:
-                box.label(text="FFmpeg found: %s" % ff.ffmpeg_path(), icon="CHECKMARK")
-                box.label(text=ff.version())
-            else:
-                box.label(text="FFmpeg not found - video import/export is disabled", icon="ERROR")
-                for ln in ff.INSTALL_HELP.split("\n"):
-                    if ln.strip():
-                        box.label(text=ln.strip())
+            ff.draw_prefs(self, col)
             col.prop(self, "preset_folder")
             col.prop(self, "lut_folder")
             row = col.row(align=True)
@@ -143,6 +127,9 @@ class ColorGDPreferences(AddonPreferences):
         else:
             box.label(text="No conflicts for the studio shortcut", icon="CHECKMARK")
         box.label(text="Tip: F3 ▸ 'ColorGD Studio' also opens the studio.", icon="VIEWZOOM")
+
+
+ColorGDPreferences.__annotations__.update(ff.pref_properties())
 
 
 class COLORGD_OT_open_config_folder(Operator):

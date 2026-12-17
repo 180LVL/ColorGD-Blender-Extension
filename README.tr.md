@@ -39,13 +39,34 @@ dosyalar asla değiştirilmez, Blender'ın renk yönetimine dokunulmaz.
 - Blender'ın render ettiği her karenin renklendirilmiş kopyası; yeniden bağlama ve çökme kurtarmalı `.colorgd` projeleri
 - İngilizce ve Türkçe arayüz
 
+## İki sürüm
+
+ColorGD aynı koddan derlenen iki sürüm halinde gelir. Renk düzenleme,
+skoplar, takip, çekimler, LUT'lar, fotoğraflar ve render entegrasyonu ikisinde
+de aynıdır; fark videonun nasıl okunup yazıldığındadır.
+
+| | Tam sürüm | Blender Extensions sürümü |
+|---|---|---|
+| Nereden | [GitHub Releases](https://github.com/180LVL/ColorGD-Blender-Extension/releases): `colorgd-1.1.0.zip` | extensions.blender.org (GitHub'da `colorgd-1.1.0-store.zip`) |
+| Video okuma / yazma | ayrıca kurulan harici FFmpeg araçları (`ffmpeg`, `ffprobe`) | Blender'ın içindeki FFmpeg — kurulacak bir şey yok |
+| Video dışa aktarma | H.264 / H.265 (8 ve 10 bit), ProRes 422 HQ / 4444, DNxHR, istenen çıkış kare hızı | H.264 (8 bit), H.265 (8 ve 10 bit, Blender 4.4+), ProRes 422 HQ / 4444 (Blender 4.5+) |
+| HDR video | HDR10 / HLG içe ve dışa aktarma, HDR10 meta verisi (mastering display, MaxCLL / MaxFALL) | HDR içe aktarma (Blender 5.x); yalnızca SDR dışa aktarma (HDR için EXR) |
+| Renk etiketleri | sRGB, Rec.709, Gamma 2.2, P3, Rec.2020, PQ, HLG için tam etiket | Rec.709 etiketi |
+| İşleme | arka plan iş parçacıkları: çözme, dışa aktarma ve analiz arayüzü hiç bekletmez | Blender'ın ana iş parçacığında, her adımda birkaç kare (extensions.blender.org iş parçacığına izin vermiyor); takip ve kesme tespiti çalışırken arayüz bekler |
+
+Blender Extensions sürümü o sitenin kurallarına uyar: iş parçacığı ve harici
+program yok. Orada video dışa aktarma, grade'lenmiş kareleri Blender'ın kendi
+video yazıcısıyla kodlayan ikinci bir arka plan Blender süreci kullanır.
+
 ## Kurulum
 
-1. [Releases](https://github.com/180LVL/ColorGD-Blender-Extension/releases) sayfasından `colorgd-1.0.1.zip` dosyasını indirin
-   (veya aşağıdaki gibi kendiniz derleyin).
+1. [Releases](https://github.com/180LVL/ColorGD-Blender-Extension/releases) sayfasından `colorgd-1.1.0.zip` dosyasını
+   (tam sürüm) indirin (veya aşağıdaki gibi kendiniz derleyin). Blender Extensions sürümü Blender'ın içinden
+   kurulur: *Get Extensions*, "ColorGD" diye arayın.
 2. Blender → *Edit → Preferences → Get Extensions* → ▾ menüsü → **Install from Disk…** → ZIP'i seçin.
-3. Video için [FFmpeg](https://ffmpeg.org/download.html) kurun; `PATH`'te değilse `bin` klasörünü
+3. Tam sürümde video için [FFmpeg](https://ffmpeg.org/download.html) kurun; `PATH`'te değilse `bin` klasörünü
    *Preferences → ColorGD → Paths* bölümüne girin. Görseller FFmpeg olmadan çalışır.
+   (Blender Extensions sürümü başka bir şey gerektirmez.)
 4. **F10** ile ColorGD Studio'yu açın, *Media → Import Media* ile dosya ekleyin.
 5. Türkçe arayüz için Blender dilini Türkçe yapın (*Preferences → Interface → Translation*).
 
@@ -55,33 +76,34 @@ dosyalar asla değiştirilmez, Blender'ın renk yönetimine dokunulmaz.
 |---|---|
 | Blender | 4.2 veya üstü (4.2'den 5.3'e kadar tüm sürümler test edildi, aşağıya bakın) |
 | İşletim sistemi / GPU | Windows 10 (NVIDIA RTX 2070), OpenGL ve Vulkan ile test edildi; macOS, Linux ve Metal henüz test edilmedi |
-| FFmpeg | İsteğe bağlı, video için |
+| FFmpeg | Tam sürüm: isteğe bağlı, video için. Blender Extensions sürümü: gerekmez |
 
 ## Test edilen Blender sürümleri
 
-ColorGD, release ZIP'inden kurularak 4.2'den 5.3'e kadar bütün Blender
+İki sürüm de release ZIP'lerinden kurularak 4.2'den 5.3'e kadar bütün Blender
 sürümlerinde baştan sona test edildi ve hepsinde çalışıyor:
 
-| Blender | Sonuç |
-|---|---|
-| 4.2.23 LTS | ✅ çalışıyor |
-| 4.3.2 | ✅ çalışıyor |
-| 4.4.3 | ✅ çalışıyor |
-| 4.5.17 LTS | ✅ çalışıyor |
-| 5.0.1 | ✅ çalışıyor |
-| 5.1.2 | ✅ çalışıyor |
-| 5.2.5 LTS | ✅ çalışıyor |
-| 5.3.1 | ✅ çalışıyor (orada Blender'ın varsayılan GPU arka ucu Vulkan) |
+| Blender | Tam sürüm | Blender Extensions sürümü |
+|---|---|---|
+| 4.2.23 LTS | ✅ çalışıyor | ✅ çalışıyor |
+| 4.3.2 | ✅ çalışıyor | ✅ çalışıyor |
+| 4.4.3 | ✅ çalışıyor | ✅ çalışıyor |
+| 4.5.17 LTS | ✅ çalışıyor | ✅ çalışıyor |
+| 5.0.1 | ✅ çalışıyor | ✅ çalışıyor |
+| 5.1.2 | ✅ çalışıyor | ✅ çalışıyor |
+| 5.2.5 LTS | ✅ çalışıyor | ✅ çalışıyor |
+| 5.3.1 | ✅ çalışıyor (orada Blender'ın varsayılan GPU arka ucu Vulkan) | ✅ çalışıyor (Vulkan) |
 
-Her sürümde eklenti ZIP'i doğrulanıp kuruldu, ardından tüm Blender testleri hem
-kurulu eklentiden hem kaynak koddan çalıştırıldı: her format ve codec'te görsel /
-video içe ve dışa aktarma (geri okunup grade ile karşılaştırıldı), HDR10 / HLG,
-render entegrasyonu, GPU/CPU uyumluluğu ve fare / klavye olaylarıyla 62 adımlı
-stüdyo testi. Windows 10, NVIDIA RTX 2070.
+Her sürümde, iki sürüm için ayrı ayrı: eklenti ZIP'i doğrulanıp temiz bir
+Blender profiline kuruldu, ardından Blender testleri kurulu eklentiden
+çalıştırıldı: sürümün her codec'inde görsel / video içe ve dışa aktarma (geri
+okunup grade ile karşılaştırıldı), HDR içe aktarma, render entegrasyonu,
+GPU/CPU uyumluluğu ve fare / klavye olaylarıyla 62 adımlı stüdyo testi.
+Windows 10, NVIDIA RTX 2070.
 
 ## Testler
 
-241 birim testi (Blender gerekmez), 19 arka plan testi, 101 GPU/CPU uyumluluk
+257 birim testi (Blender gerekmez), 19 arka plan testi, 101 GPU/CPU uyumluluk
 testi ve fare / klavye olaylarıyla stüdyoyu kullanan 62 adımlı arayüz testi.
 Ayrıntılar: [CONTRIBUTING.md](CONTRIBUTING.md#tests).
 
@@ -103,7 +125,7 @@ Tam liste [sürüm notlarında](colorgd/docs/RELEASE_NOTES.md#known-limitations)
 Kısaca: Blender'ın compositor düğümlerinde renk düzenleme yok; kesme tespiti,
 pencere takibi ve zamansal gürültü azaltma bir gerçek kısa film (*Tears of
 Steel*) ve bir test dizisi (*park_joy*) üzerinde denendi, kart bulma ve geçişler
-yalnızca üretilmiş görüntülerle; yalnızca Windows / OpenGL test edildi.
+yalnızca üretilmiş görüntülerle; yalnızca Windows (OpenGL, Vulkan) test edildi. Blender Extensions sürümü yalnızca SDR video yazar (bkz. *İki sürüm*).
 
 ## Lisans
 

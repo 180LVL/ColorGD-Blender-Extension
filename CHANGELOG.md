@@ -6,6 +6,21 @@ including the known limitations, are in
 
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [1.1.0]
+
+Two editions from one code base: the full edition (GitHub; external FFmpeg
+tools, threads) and the new Blender Extensions edition for
+extensions.blender.org — video through Blender's built-in FFmpeg (frames read
+with Blender's movie reader, export encoded by a background Blender with its
+movie writer; H.265 from Blender 4.4, ProRes from 4.5, HDR input from 5.0),
+all work on Blender's main thread, no external programs.
+Thread use now goes through `utils/concurrency.py` and video through
+`media/video_io.py`, which that edition replaces; `tools/build_release.py`
+builds both ZIPs and rejects threads or external tools in the store one. The
+manifest has only the Sequencer tag, the add-on no longer checks the Blender
+version itself (the manifest does), and ZIPs store text files with LF line
+endings.
+
 ## [1.0.1]
 
 Works on every Blender from 4.2 to 5.3 (all eight releases tested). Fixes:

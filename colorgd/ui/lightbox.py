@@ -1,6 +1,6 @@
 """Lightbox: every clip / shot of the media pool as a graded tile, in place of the viewer.
 
-Tiles are rendered with the real CPU pipeline on a worker thread (one frame per clip:
+Tiles are rendered with the real CPU pipeline as background jobs (one frame per clip:
 the playhead frame, with keyframes and window tracks evaluated there)."""
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ def _request(st, todo):
     working, display = st.working_space, st.viewer_display
 
     def work():
-        from ..media import ffmpeg_tools as ff
+        from ..media import video_io as ff
         out = []
         for key, srcdesc, grade, ispace in jobs:
             try:

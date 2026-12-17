@@ -8,11 +8,12 @@ Table layout (shared with the GPU texture):
 from __future__ import annotations
 
 import os
-import threading
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
+
+from ..utils.concurrency import Lock
 
 F32 = np.float32
 LUT_EXTENSIONS = (".cube",)
@@ -81,7 +82,7 @@ def parse_cube(path: str) -> LUTData:
 
 
 _cache: Dict[str, Tuple[float, LUTData]] = {}
-_lock = threading.Lock()
+_lock = Lock()
 
 
 def load_lut(path: str) -> Optional[LUTData]:

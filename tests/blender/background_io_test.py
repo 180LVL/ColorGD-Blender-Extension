@@ -2,6 +2,9 @@
 
     blender --background --factory-startup --python tests/blender/background_io_test.py
 
+Tests the ``colorgd`` package of this repository (full edition), or the one in
+the folder ``COLORGD_PKG_ROOT`` names (e.g. the Blender Extensions edition
+unpacked from its ZIP); steps that need the other edition are skipped.
 Writes tests/blender/background_report.json and exits non-zero on failure.
 """
 import json
@@ -14,6 +17,8 @@ import traceback
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
+if os.environ.get("COLORGD_PKG_ROOT"):
+    sys.path.insert(0, os.environ["COLORGD_PKG_ROOT"])
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 
 import bpy  # noqa: E402
@@ -26,8 +31,13 @@ EXAMPLES = os.path.join(ROOT, "examples", "media")
 report = {}
 
 
-def step(name):
+def step(name, full_only=False, skip=None):
     def deco(fn):
+        why = "full edition only" if full_only and STORE else skip
+        if why:
+            report[name] = "skipped: " + why
+            print("SKIP", name, why)
+            return fn
         try:
             res = fn()
             report[name] = True if res is None else res
@@ -42,10 +52,12 @@ def step(name):
 
 
 colorgd.register()
+from colorgd.edition import STORE  # noqa: E402
+print("ColorGD edition:", "Blender Extensions" if STORE else "full", "from", os.path.dirname(colorgd.__file__))
 from colorgd import grading  # noqa: E402
 from colorgd.core import grade_schema as gs  # noqa: E402
 from colorgd.core.param_layout import PackContext, pack_grade  # noqa: E402
-from colorgd.media import ffmpeg_tools as ff  # noqa: E402
+from colorgd.media import video_io as ff  # noqa: E402
 from colorgd.media.export_manager import VideoExportJob, export_image  # noqa: E402
 from colorgd.media.image_io import read_image  # noqa: E402
 from colorgd.media.media_manager import create_source  # noqa: E402
@@ -140,6 +152,12 @@ CODEC_CASES = [
     ("PRORES4444", 10, "mov", ("yuv444p10le", "yuv444p12le"), 1.0 / 255, 0.3 / 255),
     ("DNXHR", 8, "mov", "yuv422p", 1.2 / 255, 0.4 / 255),
 ]
+if STORE:  # Blender's movie writer (pixel formats are not reported by Blender's reader)
+    # only the codecs this Blender's movie writer has (H.265 from 4.4, ProRes from 4.5)
+    CODEC_CASES = [(c, b, e, None, lim_e, lim_s) for c, b, e, _p, lim_e, lim_s in CODEC_CASES
+                   if c in ff.VIDEO_CODECS and b in ff.VIDEO_CODECS[c][3]
+                   and ff.VIDEO_CODECS[c][1] in ff.encoders()]
+    report["codecs_tested"] = ["%s_%d" % (c[0], c[1]) for c in CODEC_CASES]
 
 
 def _blocks(a, k=8):
@@ -180,7 +198,7 @@ def _():
         info = ff.probe(out)
         assert (info.width, info.height, info.frame_count) == (w, h, n), (codec, info)
         # FFmpeg's ProRes decoder reports every 4444 stream as 12-bit, whatever the encoder was fed
-        assert info.pix_fmt in ((pix,) if isinstance(pix, str) else pix), (codec, bits, info.pix_fmt)
+        assert pix is None or info.pix_fmt in ((pix,) if isinstance(pix, str) else pix), (codec, bits, info.pix_fmt)
         assert (info.color_space, info.color_primaries, info.color_transfer) == ("bt709", "bt709", "bt709"), \
             (codec, info.color_space, info.color_primaries, info.color_transfer)
         assert info.has_audio, codec
@@ -198,6 +216,8 @@ def _():
         back.close()
         err, shift = float(np.mean(errs)), float(np.max(shifts))
         res["%s_%d" % (codec, bits)] = [round(err * 255, 2), round(shift * 255, 2)]   # in 8-bit steps
+        if STORE and bits == 8 and bpy.app.version < (4, 4, 0):
+            lim_shift = 1.1 / 255    # Blender 4.2 / 4.3 movie writer: about one code value off
         if not (err <= lim_err and shift <= lim_shift):
             bad.append((codec, bits))
     src.close()
@@ -365,7 +385,8 @@ def _patch_levels(arr, space):
     return [float(lin[y + 20:y + 40, x + 25:x + 55].mean(axis=(0, 1))[1]) for _l, x, y in HDR_PATCHES]
 
 
-@step("hdr_detect_and_decode")
+@step("hdr_detect_and_decode", skip="Blender 4.x reads HDR video as 8-bit SDR (Blender Extensions edition)"
+      if STORE and bpy.app.version < (5, 0, 0) else None)
 def _():
     from colorgd.operators.common import guess_input_space
     out = {}
@@ -384,7 +405,7 @@ def _():
     return out
 
 
-@step("hdr_export_hdr10_to_hdr10")
+@step("hdr_export_hdr10_to_hdr10", full_only=True)
 def _():
     path = os.path.join(EXAMPLES, HDR_CLIPS["REC2100_PQ"])
     src = create_source(path, "VIDEO")
@@ -411,7 +432,7 @@ def _():
     return [round(v, 3) for v in levels]
 
 
-@step("hdr10_metadata_measured_and_written")
+@step("hdr10_metadata_measured_and_written", full_only=True)
 def _():
     import json
     import subprocess
@@ -442,7 +463,8 @@ def _():
     assert (st.max_cll, st.max_fall) == ref.result(), ((st.max_cll, st.max_fall), ref.result())
     # 10x patch = 2030 nits, moving sun core = 20x = 4060 nits
     assert 2000 <= st.max_cll <= 4100 and 0 < st.max_fall < st.max_cll, (st.max_cll, st.max_fall)
-    probe = os.path.join(os.path.dirname(ff.ffmpeg_path()), "ffprobe" + (".exe" if os.name == "nt" else ""))
+    from colorgd.media import ffmpeg_tools
+    probe = os.path.join(os.path.dirname(ffmpeg_tools.ffmpeg_path()), "ffprobe" + (".exe" if os.name == "nt" else ""))
     res = subprocess.run([probe, "-v", "error", "-select_streams", "v:0", "-read_intervals", "%+#1",
                           "-show_frames", "-show_entries", "frame=side_data_list", "-of", "json", out],
                          capture_output=True, text=True, timeout=60)

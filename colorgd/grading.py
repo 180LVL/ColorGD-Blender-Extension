@@ -141,9 +141,9 @@ def make_frame_packer(segments, input_space: str, working: str, output_space: st
 
     ``segments``: [(first, last, base grade, keyframes, tracks)], the shot covering
     a frame is used (the nearest one for frames outside every shot)."""
-    import threading
+    from .utils.concurrency import Lock
     cache: "OrderedDict[str, PackedGrade]" = OrderedDict()
-    lock = threading.Lock()
+    lock = Lock()
     ctx = PackContext(input_space=input_space, working=working, output_space=output_space,
                       width=int(width), height=int(height))
 

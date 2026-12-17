@@ -4,7 +4,7 @@ from __future__ import annotations
 import bpy
 
 from .. import runtime
-from ..media.ffmpeg_tools import VIDEO_EXTENSIONS
+from ..media.video_io import VIDEO_EXTENSIONS
 from ..utils.validation import IMAGE_EXTENSIONS
 
 

@@ -4,6 +4,32 @@ ColorGD is a colour grading studio inside Blender for still images, video files
 and Blender renders. It never modifies your source files and never changes
 Blender's own colour management settings.
 
+<!-- edition:full -->
+**Editions.** This manual describes the *full edition* (GitHub releases),
+which reads and writes video with the external FFmpeg tools. The *Blender
+Extensions edition* (extensions.blender.org) uses Blender's built-in FFmpeg
+instead and needs nothing else installed; everything else is the same, except:
+
+* video export: H.264 (8 bit), H.265 (8 / 10 bit, Blender 4.4+), ProRes 422 HQ /
+  4444 (Blender 4.5+), SDR only, tagged Rec.709, at the source frame rate (no
+  DNxHR, no HDR10 / HLG video — export HDR grades as EXR); HDR video is read on
+  Blender 5.x;
+* decoding, grading and export run on Blender's main thread a few frames at a
+  time, so large clips play less smoothly, and tracking and cut detection hold
+  the interface until they finish. Video export runs a second Blender in the
+  background that encodes the graded frames.
+
+The sections below say "full edition" where only that edition applies.
+<!-- /edition -->
+<!-- edition:store -->
+**Video.** Video is read and written by Blender itself (its built-in movie
+reader and writer); nothing else needs to be installed. Everything runs on
+Blender's main thread a few frames at a time, so very large clips play less
+smoothly than images, and tracking and cut detection hold the interface until
+they finish. Video export starts a second Blender in the background that
+encodes the graded frames.
+<!-- /edition -->
+
 ---
 
 ## 1. Opening the studio
@@ -42,8 +68,15 @@ The inspector tabs (right edge of the viewer) are **Grade, Tool, Secondary
 * **Import**: *Media → Import Media…* (Ctrl+Shift+O), the **+** button in the
   library, or drag files from the OS file browser onto the studio.
 * **Supported images**: PNG, JPEG, TIFF, BMP, TGA, WebP, OpenEXR, Radiance HDR.
-* **Supported video** (needs FFmpeg): MP4, MOV, M4V, MKV, AVI, WebM, MXF, MPEG,
+<!-- edition:full -->
+* **Supported video** (full edition: needs FFmpeg): MP4, MOV, M4V, MKV, AVI, WebM, MXF, MPEG,
   WMV, FLV, MTS/M2TS/TS.
+<!-- /edition -->
+<!-- edition:store -->
+* **Supported video**: the formats Blender's movie reader opens — MP4, MOV,
+  M4V, MKV, AVI, WebM, MXF, MPEG, WMV, FLV, MTS/M2TS/TS. HDR10 / HLG video is
+  read as HDR on Blender 5.x (as 8-bit SDR on 4.x).
+<!-- /edition -->
 * **Blender renders**: *Media → Import Render Result*, *Render Still to ColorGD*
   (renders the current frame, then imports it), or *Import Blender Image*.
 * Right-click a clip for **Replace / Relink Media**, **Show in Folder**,
@@ -370,8 +403,8 @@ light, same set) is still found when it is sudden.
 
 Tested on a real short film (*Tears of Steel*, 12 min, 17 620 frames,
 about 1 minute on the test machine, mostly decoding): 148 hard cuts found, including 120 of the
-121 changes FFmpeg's own scene detector reports (the remaining one is a
-credits animation, not a cut) and some 26 real cuts FFmpeg missed; 4 places
+121 changes a standard scene-change detector reports (the remaining one is a
+credits animation, not a cut) and some 26 real cuts that detector missed; 4 places
 were split that are not cuts (a hologram materialising, an explosion dying
 down, a credits animation). Visual effects that sweep across the picture can
 be read as a wipe — check the report and merge such shots back by deleting
@@ -410,7 +443,8 @@ Space play/pause, ←/→ step (Shift = 10 frames), Home/End or Shift+↑/↓ ju
 to start/end, I/O to set the in/out range, playback speed and Loop. The keys
 work with the mouse over any studio area.
 
-**How playback works.** A background thread keeps one FFmpeg process
+<!-- edition:full -->
+**How playback works** (full edition). A background thread keeps one FFmpeg process
 decoding ahead of the playhead (up to 24 frames) at the preview resolution,
 straight into the GPU upload format. Frames are shown on the clip's own frame
 boundaries; if decoding falls behind, frames are dropped (the clock never
@@ -420,6 +454,15 @@ Smoothness therefore depends on FFmpeg decode speed: if a clip stutters, lower
 *Preferences → Preview Quality* (e.g. Draft, 960 px). Measured on the test
 machine: 720p25, 4K30 and HDR10 clips play at full rate; 1080p60 at about
 50 fps with Balanced quality.
+<!-- /edition -->
+<!-- edition:store -->
+**How playback works.** While a clip plays, the add-on's timer decodes the
+frames just ahead of the playhead with Blender's movie reader (a little at a
+time, between redraws) at the preview resolution. If decoding falls behind,
+frames are dropped (the clock never slows down). During playback only the
+viewer and the timeline redraw, and the scopes refresh a few times a second.
+If a clip stutters, lower *Preferences → Preview Quality* (e.g. Draft, 960 px).
+<!-- /edition -->
 
 ---
 
@@ -459,7 +502,8 @@ on unusual images; always review the result.
 **Images**: PNG (8/16), JPEG, TIFF (8/16), OpenEXR (16/32 float, ZIP/PIZ/…).
 Export the current clip, all clips, or the current video frame.
 
-**Video** (needs FFmpeg): H.264 / H.265 (8/10-bit, MP4/MOV), Apple ProRes
+<!-- edition:full -->
+**Video** (full edition: needs FFmpeg; see *Editions* for the other): H.264 / H.265 (8/10-bit, MP4/MOV), Apple ProRes
 422 HQ / 4444 (MOV), DNxHR HQ (MOV). Files are tagged with the colour
 primaries / transfer / matrix of the chosen output space.
 
@@ -480,6 +524,14 @@ also written into the HEVC stream.
 The values are written as HEVC SEI messages (what HDR10 players and video
 platforms read) and appear in the export history. Other codecs (ProRes) get
 the colour tags only. HLG does not use this metadata.
+<!-- /edition -->
+<!-- edition:store -->
+**Video**: H.264 (8-bit, MP4/MOV), H.265 (8/10-bit, MP4/MOV; Blender 4.4 and
+newer), Apple ProRes 422 HQ / 4444 (MOV; Blender 4.5 and newer), with the
+source audio, written by Blender's movie writer. Files are SDR and tagged
+Rec.709; for an HDR grade export OpenEXR images. Blender 4.2 / 4.3 write 8-bit
+H.264 about one code value darker than the grade.
+<!-- /edition -->
 
 **Resolution** (*Export → Resolution*): Source, percentage, custom, or a
 delivery preset — HD 1080p, 2K DCI Full (2048×1080), 2K Flat (1998×1080),
@@ -537,9 +589,16 @@ grades, snapshots and export settings.
 
 *Edit → Preferences → Add-ons → ColorGD*:
 General (GPU on/off, preview quality, UI scale, drag sensitivity, accent
+<!-- edition:full -->
 colour, autosave), Paths (FFmpeg folder, preset folder, LUT folder, config
 folder, clear cache), Keymap (re-map every shortcut, conflict report),
 System (GPU backend, FFmpeg version, cache stats).
+<!-- /edition -->
+<!-- edition:store -->
+colour, autosave), Paths (preset folder, LUT folder, config folder, clear
+cache), Keymap (re-map every shortcut, conflict report), System (GPU backend,
+video backend, cache stats).
+<!-- /edition -->
 
 ## 13. Keyboard shortcuts
 
@@ -566,9 +625,11 @@ System (GPU backend, FFmpeg version, cache stats).
 
 ## 14. Troubleshooting
 
-* **"FFmpeg not found"** — install FFmpeg (https://ffmpeg.org) and set its
+<!-- edition:full -->
+* **"FFmpeg not found"** (full edition) — install FFmpeg (https://ffmpeg.org) and set its
   `bin` folder in Preferences → Paths, or put it on PATH. Images work
   without FFmpeg.
+<!-- /edition -->
 * **Viewer is grey / layout broken** — *Settings → Rebuild Studio Layout*.
 * **Colours look wrong** — check the clip's Input Colour Space (the
   "assumed" warning) and the viewer output space.
